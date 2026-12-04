@@ -35,8 +35,8 @@ export function WizardBreedingStep(props: Props): ReactElement {
     >
       {spOn && (
         <AppAlert color="attention" title="Single-player settings are on" mb="md">
-          Highlighted rates show what you save, then about how fast it feels in game. Mating speed, imprint, and cuddle
-          grace are not boosted again by single-player.
+          Highlighted tiles list the rate written to the file; the second line is about how fast it plays with the solo
+          boost applied. Mating speed, imprint, and cuddle grace are not boosted again.
         </AppAlert>
       )}
       <PresetSelector

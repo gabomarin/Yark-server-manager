@@ -43,8 +43,8 @@ export function WizardPaceStep(props: Props): ReactElement {
     >
       {spOn && (
         <AppAlert color="attention" title="Single-player settings are on" mb="md">
-          Highlighted rates show what you save, then about how fast it feels in game. Experience still cannot be shown
-          as one number while this is on.
+          Highlighted tiles list the rate written to the file; the second line is about how fast it plays with the solo
+          boost applied.
         </AppAlert>
       )}
       <PresetSelector

@@ -53,10 +53,7 @@ export function WizardReviewStep(props: Props): ReactElement {
         <>
           {singlePlayerSettings && (
             <AppAlert color="attention" title="Single-player settings stay on" mb="md">
-              Rows marked SP on show the value saved to the file, then about how fast it feels in game. Single-player
-              also makes leveling and engrams faster, strengthens tamed health and melee, speeds crops, and turns on a
-              few comfort options such as unlimited respecs. Only the file values below are written; the game applies
-              the rest while you play.
+              SP on rows show your saved rate, then the approximate boosted rate in game.
             </AppAlert>
           )}
           {changes.length === 0 ? (

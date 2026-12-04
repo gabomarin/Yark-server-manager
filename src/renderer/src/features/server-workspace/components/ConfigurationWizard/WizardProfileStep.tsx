@@ -101,9 +101,9 @@ export function WizardProfileStep(props: Props): ReactElement {
                 </Badge>
               </Group>
               <Text size="sm" c="dimmed">
-                Meant for small tribes. When this is on, the rates you pick in Pace and Breeding are only the starting
-                point. ARK multiplies them again, and those steps show the combined result. You also level and unlock
-                engrams faster, and your tames gain extra health and damage.
+                Adds ARK&apos;s built-in solo boosts: stronger tames, faster leveling and engrams, and extra speed on
+                top of the rates you set next. Pace and Breeding will show both the value saved to the file and how fast
+                it feels in game.
               </Text>
             </Stack>
             <Switch
