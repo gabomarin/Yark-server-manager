@@ -1205,7 +1205,8 @@ describe("ServerWorkspacePage", () => {
     });
     expect(within(changesDialog).getByText("Taming")).toBeInTheDocument();
     expect(within(changesDialog).getByText("TamingSpeedMultiplier")).toBeInTheDocument();
-    expect(within(changesDialog).getByText("3×")).toBeInTheDocument();
+    expect(within(changesDialog).getByText("3× → 7.5×")).toBeInTheDocument();
+    expect(within(changesDialog).getAllByText("SP on").length).toBeGreaterThan(0);
     expect(within(changesDialog).getByText("Enable single-player settings")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     // Escape closes the dialog, but Mantine keeps it mounted (and focus-trapped)
@@ -1227,7 +1228,10 @@ describe("ServerWorkspacePage", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("heading", { name: "Review before applying" })).toBeVisible();
+    expect(screen.getByRole("alert", { name: "Single-player settings stay on" })).toBeVisible();
     expect(screen.getByText("TamingSpeedMultiplier")).toBeVisible();
+    expect(screen.getByText("3× → 7.5×")).toBeVisible();
+    expect(screen.getAllByText("SP on").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /View \d+ changes/ })).not.toBeInTheDocument();
     vi.mocked(window.api.previewServerIni).mockResolvedValue({
       ok: true,
