@@ -201,6 +201,7 @@ export function ConfigurationWizard(props: Props): ReactElement {
             clusterId={clusterId}
             useClusterSeed={useClusterSeed}
             serverActive={props.serverActive}
+            singlePlayerSettings={form.values.singlePlayerSettings}
             changes={changes}
           />
         )}

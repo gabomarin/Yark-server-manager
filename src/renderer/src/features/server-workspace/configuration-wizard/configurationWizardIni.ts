@@ -1,3 +1,9 @@
+import {
+  formatEffectiveRateLabel,
+  isEffectiveRateSettingId,
+  resolvePresentEffectiveRate,
+  type EffectiveRateSettingId,
+} from "@shared/ini/effective-settings";
 import { parseIniTextRows, setIniTextValue } from "@shared/ini/ini-text";
 import type { IniFileKey, ServerIniPayload } from "@shared/types";
 import { SETTINGS, type WizardSetting } from "./configurationWizardIniSettings";
@@ -135,12 +141,16 @@ export function wizardChanges(initial: ConfigurationWizardDraft, current: Config
     ) {
       continue;
     }
+    const singlePlayerRate = isEffectiveRateSettingId(field)
+      ? initial.singlePlayerSettings || current.singlePlayerSettings
+      : false;
     changes.push({
       field,
       label: FIELD_LABELS[field],
       iniKey: FIELD_INI_KEYS[field] ?? FIELD_LABELS[field],
-      before: formatFieldValue(field, initial[field]),
-      after: formatFieldValue(field, current[field]),
+      before: formatFieldValue(field, initial[field], initial.singlePlayerSettings),
+      after: formatFieldValue(field, current[field], current.singlePlayerSettings),
+      ...(singlePlayerRate ? { singlePlayerRate: true } : {}),
     });
   }
 
@@ -241,13 +251,22 @@ function formatDifficulty(draft: ConfigurationWizardDraft): string {
 function formatFieldValue(
   field: keyof ConfigurationWizardDraft,
   value: ConfigurationWizardDraft[keyof ConfigurationWizardDraft],
+  singlePlayerSettings: boolean,
 ): string {
   if (field === "pve") return value ? "PvE" : "PvP";
   if (typeof value === "boolean") return value ? "Enabled" : "Disabled";
   if (field === "maxWildDinoLevel") return `Level ${value}`;
   if (field === "structurePickupSeconds") return `${value} s`;
-  if (field === "matingIntervalMultiplier" || field === "cuddleIntervalMultiplier") {
-    return `${value}× of base interval`;
+  if (isEffectiveRateSettingId(field) && typeof value === "number") {
+    return formatEffectiveRateField(field, value, singlePlayerSettings);
   }
   return `${value}×`;
+}
+
+/** Pace/Breeding-style configured → effective when SP is on; interval wording when off. */
+function formatEffectiveRateField(field: EffectiveRateSettingId, value: number, singlePlayerSettings: boolean): string {
+  if (!singlePlayerSettings && (field === "matingIntervalMultiplier" || field === "cuddleIntervalMultiplier")) {
+    return `${formatNumber(value)}× of base interval`;
+  }
+  return formatEffectiveRateLabel(resolvePresentEffectiveRate(field, value, singlePlayerSettings));
 }

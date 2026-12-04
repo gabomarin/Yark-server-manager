@@ -10,11 +10,12 @@ interface Props {
   clusterId: string | null;
   useClusterSeed: boolean;
   serverActive: boolean;
+  singlePlayerSettings: boolean;
   changes: ReturnType<typeof wizardChanges>;
 }
 
 export function WizardReviewStep(props: Props): ReactElement {
-  const { clusterPathSelected, clusterId, useClusterSeed, serverActive, changes } = props;
+  const { clusterPathSelected, clusterId, useClusterSeed, serverActive, singlePlayerSettings, changes } = props;
 
   return (
     <WizardStep
@@ -50,6 +51,14 @@ export function WizardReviewStep(props: Props): ReactElement {
         </Stack>
       ) : (
         <>
+          {singlePlayerSettings && (
+            <AppAlert color="attention" title="Single-player settings stay on" mb="md">
+              ARK multiplies taming and breeding rates on top of the configured values below (rows marked SP on show
+              configured → effective). It also softens XP and engram progression, boosts tamed health and melee, speeds
+              crop growth, and forces a few comfort toggles such as unlimited respecs. Only the configured INI values
+              are written; the game applies the rest at runtime.
+            </AppAlert>
+          )}
           {changes.length === 0 ? (
             <AppAlert color="blue" title="No changes">
               The draft matches the server&apos;s current configuration.

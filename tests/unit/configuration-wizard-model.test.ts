@@ -243,6 +243,33 @@ describe("configuration wizard model", () => {
     expect(changes.some((change) => change.label === "Game mode")).toBe(true);
   });
 
+  it("shows configured → effective rates in the review summary when Single Player is on", () => {
+    const initial = { ...draftFromIniPayload(payload), singlePlayerSettings: true, tamingRate: 1 };
+    const next = { ...initial, tamingRate: 2, eggHatchRate: 2 };
+    const changes = wizardChanges(initial, next);
+
+    const taming = changes.find((change) => change.field === "tamingRate");
+    expect(taming?.before).toBe("1× → 2.5×");
+    expect(taming?.after).toBe("2× → 5×");
+    expect(taming?.singlePlayerRate).toBe(true);
+
+    const hatch = changes.find((change) => change.field === "eggHatchRate");
+    expect(hatch?.before).toBe("1× → 9×");
+    expect(hatch?.after).toBe("2× → 18×");
+    expect(hatch?.singlePlayerRate).toBe(true);
+  });
+
+  it("keeps base rate labels when Single Player is off", () => {
+    const initial = draftFromIniPayload(payload);
+    const next = { ...initial, tamingRate: 3 };
+    const changes = wizardChanges(initial, next);
+    const taming = changes.find((change) => change.field === "tamingRate");
+
+    expect(taming?.before).toBe("1×");
+    expect(taming?.after).toBe("3×");
+    expect(taming?.singlePlayerRate).toBeUndefined();
+  });
+
   it("applies world settings from experience profiles without MaxPlayers", () => {
     const initial = draftFromIniPayload(payload);
     const next = applyExperienceProfile(initial, "friends");

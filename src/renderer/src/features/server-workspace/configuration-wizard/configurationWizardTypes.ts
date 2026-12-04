@@ -120,6 +120,11 @@ export interface WizardChange {
   iniKey: string;
   before: string;
   after: string;
+  /**
+   * True when before and/or after include a Single Player effective preview
+   * (`configured× → effective×`) for a curated rate.
+   */
+  singlePlayerRate?: boolean;
 }
 
 /** Wizard number formatting — shared with the effective-settings engine. */

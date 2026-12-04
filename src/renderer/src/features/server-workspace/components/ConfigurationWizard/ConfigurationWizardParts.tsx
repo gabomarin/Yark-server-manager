@@ -10,7 +10,11 @@ import {
   Skull,
 } from "@phosphor-icons/react";
 import { Badge, Group, SegmentedControl, Stack, Switch, Text, ThemeIcon, Title, UnstyledButton } from "@mantine/core";
-import { type ExperienceProfileId, type wizardChanges } from "../../configuration-wizard/configurationWizardModel";
+import {
+  type ExperienceProfileId,
+  type WizardChange,
+  type wizardChanges,
+} from "../../configuration-wizard/configurationWizardModel";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
 import classes from "./ConfigurationWizard.module.css";
 
@@ -237,13 +241,32 @@ export function PresetValue({ label, value }: { label: string; value: string }):
   );
 }
 
-export function ChangeRow({ change }: { change: ReturnType<typeof wizardChanges>[number] }): ReactElement {
+export function ChangeRow({
+  change,
+}: {
+  change: WizardChange | ReturnType<typeof wizardChanges>[number];
+}): ReactElement {
+  const singlePlayerRate = Boolean(change.singlePlayerRate);
   return (
-    <Group className={classes.changeRow} justify="space-between" align="flex-start" wrap="nowrap" gap="lg">
+    <Group
+      className={`${classes.changeRow}${singlePlayerRate ? ` ${classes.changeRowSinglePlayer}` : ""}`}
+      justify="space-between"
+      align="flex-start"
+      wrap="nowrap"
+      gap="lg"
+      data-single-player-rate={singlePlayerRate ? "true" : undefined}
+    >
       <Stack gap={2} style={{ minWidth: 0 }}>
-        <Text fw={600} size="sm">
-          {change.label}
-        </Text>
+        <Group gap="xs" wrap="wrap">
+          <Text fw={600} size="sm">
+            {change.label}
+          </Text>
+          {singlePlayerRate && (
+            <Badge color="attention" variant="light" size="sm">
+              SP on
+            </Badge>
+          )}
+        </Group>
         <Text c="dimmed" size="xs">
           {change.iniKey}
         </Text>
