@@ -1,20 +1,11 @@
 import { z } from "zod";
+import { formatEffectiveRateNumber } from "@shared/ini/effective-settings";
 
 export type ExperienceProfileId = "current" | "cluster" | "friends" | "communityPve" | "communityPvp" | "hardcore";
 
 export type ProgressionPresetId = "base" | "balanced" | "fast" | "veryFast";
 export type BreedingPresetId = "base" | "balanced" | "fast" | "veryFast";
 export type WorldPresetId = "veryEasy" | "easy" | "medium" | "hard" | "veryHard";
-
-// Additional factors applied by ARK on top of the configured INI values.
-// Source: https://ark.wiki.gg/wiki/Single_Player
-export const SINGLE_PLAYER_RATE_FACTORS = {
-  tamingRate: 2.5,
-  eggHatchRate: 9,
-  maturationRate: 35,
-  matingIntervalMultiplier: 0.15,
-  cuddleIntervalMultiplier: 0.17,
-} as const;
 
 export interface ConfigurationWizardDraft {
   profile: ExperienceProfileId;
@@ -131,6 +122,7 @@ export interface WizardChange {
   after: string;
 }
 
+/** Wizard number formatting — shared with the effective-settings engine. */
 export function formatWizardNumber(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  return formatEffectiveRateNumber(value);
 }

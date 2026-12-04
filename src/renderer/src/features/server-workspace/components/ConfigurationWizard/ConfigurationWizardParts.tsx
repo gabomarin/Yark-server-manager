@@ -10,11 +10,7 @@ import {
   Skull,
 } from "@phosphor-icons/react";
 import { Badge, Group, SegmentedControl, Stack, Switch, Text, ThemeIcon, Title, UnstyledButton } from "@mantine/core";
-import {
-  formatWizardNumber,
-  type ExperienceProfileId,
-  type wizardChanges,
-} from "../../configuration-wizard/configurationWizardModel";
+import { type ExperienceProfileId, type wizardChanges } from "../../configuration-wizard/configurationWizardModel";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
 import classes from "./ConfigurationWizard.module.css";
 
@@ -239,15 +235,6 @@ export function PresetValue({ label, value }: { label: string; value: string }):
       </Text>
     </div>
   );
-}
-
-export function effectiveRateLabel(
-  configured: number,
-  singlePlayerFactor: number,
-  singlePlayerSettings: boolean,
-): string {
-  if (!singlePlayerSettings) return `${formatWizardNumber(configured)}×`;
-  return `${formatWizardNumber(configured)}× → ${formatWizardNumber(configured * singlePlayerFactor)}×`;
 }
 
 export function ChangeRow({ change }: { change: ReturnType<typeof wizardChanges>[number] }): ReactElement {

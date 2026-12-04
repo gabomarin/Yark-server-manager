@@ -1,12 +1,15 @@
 import type { ReactElement } from "react";
 import { SimpleGrid, Text } from "@mantine/core";
 import {
+  formatEffectiveRateLabel,
+  resolvePresentEffectiveRate,
+} from "@shared/ini/effective-settings";
+import {
   BREEDING_PRESETS,
-  SINGLE_PLAYER_RATE_FACTORS,
   type BreedingPresetId,
   type ConfigurationWizardDraft,
 } from "../../configuration-wizard/configurationWizardModel";
-import { effectiveRateLabel, PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
+import { PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
 
 interface Props {
   draft: ConfigurationWizardDraft;
@@ -33,35 +36,35 @@ export function WizardBreedingStep(props: Props): ReactElement {
         <SimpleGrid cols={{ base: 1, xs: 2, sm: 4 }} spacing="xs">
           <PresetValue
             label="Hatching"
-            value={effectiveRateLabel(
-              draft.eggHatchRate,
-              SINGLE_PLAYER_RATE_FACTORS.eggHatchRate,
-              draft.singlePlayerSettings,
+            value={formatEffectiveRateLabel(
+              resolvePresentEffectiveRate("eggHatchRate", draft.eggHatchRate, draft.singlePlayerSettings),
             )}
           />
           <PresetValue
             label="Maturation"
-            value={effectiveRateLabel(
-              draft.maturationRate,
-              SINGLE_PLAYER_RATE_FACTORS.maturationRate,
-              draft.singlePlayerSettings,
+            value={formatEffectiveRateLabel(
+              resolvePresentEffectiveRate("maturationRate", draft.maturationRate, draft.singlePlayerSettings),
             )}
           />
           <PresetValue
             label="Mating wait"
-            value={effectiveRateLabel(
-              draft.matingIntervalMultiplier,
-              SINGLE_PLAYER_RATE_FACTORS.matingIntervalMultiplier,
-              draft.singlePlayerSettings,
+            value={formatEffectiveRateLabel(
+              resolvePresentEffectiveRate(
+                "matingIntervalMultiplier",
+                draft.matingIntervalMultiplier,
+                draft.singlePlayerSettings,
+              ),
             )}
           />
           <PresetValue label="Mating speed" value={`${draft.matingSpeedMultiplier}×`} />
           <PresetValue
             label="Cuddle interval"
-            value={effectiveRateLabel(
-              draft.cuddleIntervalMultiplier,
-              SINGLE_PLAYER_RATE_FACTORS.cuddleIntervalMultiplier,
-              draft.singlePlayerSettings,
+            value={formatEffectiveRateLabel(
+              resolvePresentEffectiveRate(
+                "cuddleIntervalMultiplier",
+                draft.cuddleIntervalMultiplier,
+                draft.singlePlayerSettings,
+              ),
             )}
           />
           <PresetValue label="Imprint amount" value={`${draft.babyImprintAmountMultiplier}×`} />

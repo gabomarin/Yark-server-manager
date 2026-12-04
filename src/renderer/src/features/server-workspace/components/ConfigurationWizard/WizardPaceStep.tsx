@@ -1,12 +1,15 @@
 import type { ReactElement } from "react";
 import { SimpleGrid, Text } from "@mantine/core";
 import {
+  formatEffectiveRateLabel,
+  resolvePresentEffectiveRate,
+} from "@shared/ini/effective-settings";
+import {
   PROGRESSION_PRESETS,
-  SINGLE_PLAYER_RATE_FACTORS,
   type ConfigurationWizardDraft,
   type ProgressionPresetId,
 } from "../../configuration-wizard/configurationWizardModel";
-import { effectiveRateLabel, PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
+import { PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
 import { WizardDifficultyControl, type DifficultyChoice } from "./WizardDifficultyControl";
 
 interface Props {
@@ -46,10 +49,8 @@ export function WizardPaceStep(props: Props): ReactElement {
           <PresetValue label="Harvesting" value={`${draft.harvestRate}×`} />
           <PresetValue
             label="Taming"
-            value={effectiveRateLabel(
-              draft.tamingRate,
-              SINGLE_PLAYER_RATE_FACTORS.tamingRate,
-              draft.singlePlayerSettings,
+            value={formatEffectiveRateLabel(
+              resolvePresentEffectiveRate("tamingRate", draft.tamingRate, draft.singlePlayerSettings),
             )}
           />
           <PresetValue label="Resource respawn" value={`${draft.resourcesRespawnPeriodMultiplier}×`} />

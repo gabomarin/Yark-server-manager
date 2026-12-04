@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import {
+  EFFECTIVE_RATE_PREVIEW_FALLBACK,
+  SINGLE_PLAYER_RATE_FACTORS,
+  formatEffectiveRateLabel,
+  isEffectiveRateSettingId,
+  resolveEffectiveRate,
+  resolvePresentEffectiveRate,
+} from "@shared/ini/effective-settings";
+
+describe("effective-settings engine (PINI-006 / #726)", () => {
+  it("recognizes curated rate setting ids", () => {
+    expect(isEffectiveRateSettingId("tamingRate")).toBe(true);
+    expect(isEffectiveRateSettingId("xpRate")).toBe(false);
+  });
+
+  it("returns configured value unchanged when Single Player is off", () => {
+    const result = resolvePresentEffectiveRate("tamingRate", 2, false);
+
+    expect(result.baseSource).toBe("configured");
+    expect(result.baseValue).toBe(2);
+    expect(result.transforms).toEqual([]);
+    expect(result.effectiveValue).toBe(2);
+    expect(result.pendingWriteValue).toBe(2);
+    expect(result.confidence).toBe("verified");
+    expect(formatEffectiveRateLabel(result)).toBe("2×");
+  });
+
+  it("applies verified Single Player multiply factors for present values", () => {
+    const cases = [
+      ["tamingRate", 2, 5] as const,
+      ["eggHatchRate", 1, 9] as const,
+      ["maturationRate", 1, 35] as const,
+      ["matingIntervalMultiplier", 1, 0.15] as const,
+      ["cuddleIntervalMultiplier", 1, 0.17] as const,
+    ];
+
+    for (const [settingId, configured, expected] of cases) {
+      const result = resolvePresentEffectiveRate(settingId, configured, true);
+      expect(result.transforms).toEqual([
+        {
+          id: "singlePlayerMultiply",
+          label: "Single Player settings multiply",
+          factor: SINGLE_PLAYER_RATE_FACTORS[settingId],
+        },
+      ]);
+      expect(result.effectiveValue).toBeCloseTo(expected, 10);
+      expect(result.pendingWriteValue).toBe(configured);
+      expect(formatEffectiveRateLabel(result)).toContain("→");
+    }
+  });
+
+  it("matches the historical wizard taming label (configured → effective)", () => {
+    const result = resolvePresentEffectiveRate("tamingRate", 1, true);
+    expect(formatEffectiveRateLabel(result)).toBe("1× → 2.5×");
+  });
+
+  it("keeps absence distinct and never invents a pending write from preview fallback", () => {
+    const result = resolveEffectiveRate({
+      settingId: "eggHatchRate",
+      configured: { kind: "absent" },
+      singlePlayerSettings: true,
+    });
+
+    expect(result.configured).toEqual({ kind: "absent" });
+    expect(result.baseSource).toBe("previewFallback");
+    expect(result.baseValue).toBe(EFFECTIVE_RATE_PREVIEW_FALLBACK);
+    expect(result.effectiveValue).toBe(SINGLE_PLAYER_RATE_FACTORS.eggHatchRate);
+    expect(result.pendingWriteValue).toBeNull();
+    expect(result.diagnostics.some((d) => d.code === "preview_fallback")).toBe(true);
+  });
+
+  it("uses preview fallback without Single Player transforms when SP is off and key is absent", () => {
+    const result = resolveEffectiveRate({
+      settingId: "maturationRate",
+      configured: { kind: "absent" },
+      singlePlayerSettings: false,
+    });
+
+    expect(result.effectiveValue).toBe(EFFECTIVE_RATE_PREVIEW_FALLBACK);
+    expect(result.transforms).toEqual([]);
+    expect(result.pendingWriteValue).toBeNull();
+  });
+});
