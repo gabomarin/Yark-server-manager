@@ -25,24 +25,21 @@ export function PreviewEffectsModal(props: Props): ReactElement {
         </Text>
       ) : (
         <Stack gap="md" data-preview-effects-modal>
-          <AppAlert color="fossil" title="Current versus pending">
-            Saved values on the left, your unsaved draft on the right. Approx in-game rates use the shared Single Player
-            engine. Creature-specific hatch and mature times are not included yet.
+          <AppAlert color="fossil" title="Single-player effects">
+            Shows how difficulty and curated rates feel with single-player settings on. Pending appears only when that
+            value differs from what is saved. Creature-specific hatch and mature times are not included yet.
           </AppAlert>
-          {!summary.hasDifferences && (
-            <Text size="sm" c="dimmed">
-              Pending matches Current for difficulty and these rates.
-            </Text>
-          )}
           <ComparisonBlock
             title="Difficulty"
             current={summary.current.difficultyLabel}
             pending={summary.pending.difficultyLabel}
+            changed={summary.current.difficultyCompareKey !== summary.pending.difficultyCompareKey}
           />
           <ComparisonBlock
             title="Single-player settings"
             current={summary.current.singlePlayerSettings ? "On" : "Off"}
             pending={summary.pending.singlePlayerSettings ? "On" : "Off"}
+            changed={summary.current.singlePlayerSettings !== summary.pending.singlePlayerSettings}
           />
           <Stack gap="xs">
             <Text fw={600} size="sm">
@@ -60,24 +57,27 @@ export function PreviewEffectsModal(props: Props): ReactElement {
   );
 }
 
-function ComparisonBlock(props: { title: string; current: string; pending: string }): ReactElement {
-  const changed = props.current !== props.pending;
+function ComparisonBlock(props: { title: string; current: string; pending: string; changed: boolean }): ReactElement {
   return (
     <Stack gap={4}>
       <Group gap="xs">
         <Text fw={600} size="sm">
           {props.title}
         </Text>
-        {changed && (
+        {props.changed && (
           <Badge size="xs" color="attention" variant="light">
             Changed
           </Badge>
         )}
       </Group>
-      <Group justify="space-between" gap="md" wrap="wrap">
-        <SideValue label="Current" value={props.current} />
-        <SideValue label="Pending" value={props.pending} emphasize={changed} />
-      </Group>
+      {props.changed ? (
+        <Group justify="space-between" gap="md" wrap="wrap">
+          <SideValue label="Current" value={props.current} />
+          <SideValue label="Pending" value={props.pending} emphasize />
+        </Group>
+      ) : (
+        <Text size="sm">{props.current}</Text>
+      )}
     </Stack>
   );
 }
@@ -112,20 +112,26 @@ function RateComparisonRow(props: { current: PreviewEffectsRateRow; pending: Pre
           </Badge>
         )}
       </Group>
-      <Group justify="space-between" gap="md" wrap="wrap" align="flex-start">
-        <RateSide label="Current" row={props.current} />
-        <RateSide label="Pending" row={props.pending} emphasize={changed} />
-      </Group>
+      {changed ? (
+        <Group justify="space-between" gap="md" wrap="wrap" align="flex-start">
+          <RateSide label="Current" row={props.current} />
+          <RateSide label="Pending" row={props.pending} emphasize />
+        </Group>
+      ) : (
+        <RateSide row={props.current} />
+      )}
     </Stack>
   );
 }
 
-function RateSide(props: { label: string; row: PreviewEffectsRateRow; emphasize?: boolean }): ReactElement {
+function RateSide(props: { label?: string; row: PreviewEffectsRateRow; emphasize?: boolean }): ReactElement {
   return (
     <Stack gap={2} style={{ minWidth: "10rem", flex: "1 1 10rem" }}>
-      <Text size="xs" c="dimmed">
-        {props.label}
-      </Text>
+      {props.label ? (
+        <Text size="xs" c="dimmed">
+          {props.label}
+        </Text>
+      ) : null}
       <Text size="sm" fw={props.emphasize ? 700 : 500}>
         {props.row.configuredLabel}
       </Text>

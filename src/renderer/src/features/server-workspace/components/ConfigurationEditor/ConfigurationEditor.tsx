@@ -194,6 +194,13 @@ export function ConfigurationEditor(props: Props): ReactElement {
     if (editor.baseline === null || editor.payload === null) return null;
     return buildPreviewEffectsSummary(editor.baseline, editor.payload);
   }, [editor.baseline, editor.payload]);
+  const previewEffectsAvailable = Boolean(
+    previewEffectsSummary &&
+    (previewEffectsSummary.current.singlePlayerSettings || previewEffectsSummary.pending.singlePlayerSettings),
+  );
+  useEffect(() => {
+    if (!previewEffectsAvailable && previewEffectsOpen) setPreviewEffectsOpen(false);
+  }, [previewEffectsAvailable, previewEffectsOpen]);
 
   const iniNavigation = (
     <IniEditorNav
@@ -271,8 +278,7 @@ export function ConfigurationEditor(props: Props): ReactElement {
           }
           busy={editor.busy}
           loading={editor.loading}
-          previewEffectsDisabled={previewEffectsSummary === null}
-          onPreviewEffects={() => setPreviewEffectsOpen(true)}
+          onPreviewEffects={previewEffectsAvailable ? () => setPreviewEffectsOpen(true) : undefined}
           onReloadFromDisk={editor.requestReloadFromDisk}
           onRestoreFile={visualMode ? editor.resetActiveFileToDefaults : undefined}
           onDiscard={editor.resetChanges}
