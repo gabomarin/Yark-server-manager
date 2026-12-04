@@ -41,4 +41,28 @@ describe("ConfigurationEditorHeader", () => {
       expect(button).toBeEnabled();
     }
   });
+
+  it("shows Preview effects when a handler is provided", () => {
+    const onPreviewEffects = vi.fn();
+    render(
+      <AppProviders>
+        <ConfigurationEditorHeader
+          fileLabel="Game.ini"
+          subtitle="Edit {fileLabel}."
+          openFileAction={null}
+          iniNavigation={null}
+          dirty={false}
+          busy={false}
+          onPreviewEffects={onPreviewEffects}
+          onDiscard={vi.fn()}
+          onSave={vi.fn()}
+        />
+      </AppProviders>,
+    );
+
+    const buttons = screen.getAllByRole("button", { name: "Preview effects", hidden: true });
+    expect(buttons.length).toBeGreaterThan(0);
+    buttons[0]?.click();
+    expect(onPreviewEffects).toHaveBeenCalledTimes(1);
+  });
 });

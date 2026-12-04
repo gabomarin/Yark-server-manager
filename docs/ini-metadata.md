@@ -172,8 +172,9 @@ Save follows the open view. An error on an override blocks Save only while Overr
 
 `src/shared/ini/effective-settings.ts` is the shared pure domain for
 **configured → effective** rates. The Configuration assistant Pace and Breeding
-steps consume it; INI Files and the preview modal (PINI-008) must use the same
-module instead of keeping local Single Player factors.
+steps consume it; INI Files **Preview effects** (PINI-008 / #728) builds Current
+vs Pending summaries through `src/shared/ini/preview-effects.ts` on top of the
+same engine instead of keeping local Single Player factors.
 
 Contract:
 
@@ -185,7 +186,8 @@ Contract:
 - No React UI may own factors, formulas, or fallback resolution for these keys.
 
 XP / engram / tamed-stat Single Player effects that are not a single multiplier
-remain warnings outside this engine (PINI-009). Creature baselines are PINI-007.
+remain warnings outside this engine (PINI-009). Creature baselines and
+per-creature hatch/mature timings are PINI-007 (out of the #728 preview slice).
 
 ## Diagnostics
 
