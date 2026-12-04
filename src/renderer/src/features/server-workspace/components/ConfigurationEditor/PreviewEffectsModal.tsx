@@ -28,7 +28,7 @@ export function PreviewEffectsModal(props: Props): ReactElement {
       ) : (
         <Stack gap="sm" data-preview-effects-modal>
           <AppAlert color="fossil" title="Single-player settings are on">
-            ARK multiplies these rates again while you play.
+            ARK multiplies these rates again while SP settings are on.
           </AppAlert>
           <ComparisonBlock
             title="Difficulty"
