@@ -70,7 +70,7 @@ const PREVIEW_RATE_SOURCES: readonly PreviewRateSource[] = [
   },
 ] as const;
 
-export interface PreviewEffectsSide {
+interface PreviewEffectsSide {
   readonly singlePlayerSettings: boolean;
   readonly difficultyLabel: string;
   readonly maxWildLevel: number | null;
