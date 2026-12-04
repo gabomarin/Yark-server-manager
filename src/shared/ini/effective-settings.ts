@@ -12,16 +12,11 @@
 
 /** Curated rate keys this foundation slice understands. */
 export type EffectiveRateSettingId =
-  | "tamingRate"
-  | "eggHatchRate"
-  | "maturationRate"
-  | "matingIntervalMultiplier"
-  | "cuddleIntervalMultiplier";
+  "tamingRate" | "eggHatchRate" | "maturationRate" | "matingIntervalMultiplier" | "cuddleIntervalMultiplier";
 
 /** How the configured value appears in the INI / draft. */
 export type EffectiveConfiguredPresence =
-  | { readonly kind: "absent" }
-  | { readonly kind: "present"; readonly value: number };
+  { readonly kind: "absent" } | { readonly kind: "present"; readonly value: number };
 
 export type EffectiveBaseSource = "configured" | "previewFallback";
 
@@ -139,9 +134,7 @@ export function formatEffectiveRateNumber(value: number): string {
  */
 export function formatEffectiveRateLabel(resolution: EffectiveRateResolution): string {
   const configuredDisplay =
-    resolution.configured.kind === "present"
-      ? resolution.configured.value
-      : resolution.baseValue;
+    resolution.configured.kind === "present" ? resolution.configured.value : resolution.baseValue;
   const configuredText = `${formatEffectiveRateNumber(configuredDisplay)}×`;
   if (resolution.transforms.length === 0) return configuredText;
   return `${configuredText} → ${formatEffectiveRateNumber(resolution.effectiveValue)}×`;

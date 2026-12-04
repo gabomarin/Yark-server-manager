@@ -1,9 +1,6 @@
 import type { ReactElement } from "react";
 import { SimpleGrid, Text } from "@mantine/core";
-import {
-  formatEffectiveRateLabel,
-  resolvePresentEffectiveRate,
-} from "@shared/ini/effective-settings";
+import { formatEffectiveRateLabel, resolvePresentEffectiveRate } from "@shared/ini/effective-settings";
 import {
   BREEDING_PRESETS,
   type BreedingPresetId,
