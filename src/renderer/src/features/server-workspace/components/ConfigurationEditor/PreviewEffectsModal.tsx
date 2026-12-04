@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Badge, Group, Stack, Text } from "@mantine/core";
+import { Badge, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 import {
   previewEffectsRateChanged,
   type PreviewEffectsRateRow,
@@ -16,18 +16,19 @@ interface Props {
 
 export function PreviewEffectsModal(props: Props): ReactElement {
   const { opened, onClose, summary } = props;
+  const spToggleChanged =
+    summary !== null && summary.current.singlePlayerSettings !== summary.pending.singlePlayerSettings;
 
   return (
-    <AppPanelModal opened={opened} onClose={onClose} title="How rates feel in game" size="lg">
+    <AppPanelModal opened={opened} onClose={onClose} title="Preview SP rates" size="md">
       {summary === null ? (
         <Text size="sm" c="dimmed">
-          Open these INI files first to see how single-player rates play.
+          Open these INI files first to preview Single Player rates.
         </Text>
       ) : (
-        <Stack gap="md" data-preview-effects-modal>
-          <AppAlert color="fossil" title="Single-player boosts are on">
-            ARK multiplies these rates again while you play. When a value differs from what is saved, you see both the
-            saved rate and your draft. Hatch and grow times for a specific dino are not listed here yet.
+        <Stack gap="sm" data-preview-effects-modal>
+          <AppAlert color="fossil" title="Single-player settings are on">
+            ARK multiplies these rates again while you play.
           </AppAlert>
           <ComparisonBlock
             title="Difficulty"
@@ -35,21 +36,25 @@ export function PreviewEffectsModal(props: Props): ReactElement {
             pending={summary.pending.difficultyLabel}
             changed={summary.current.difficultyCompareKey !== summary.pending.difficultyCompareKey}
           />
-          <ComparisonBlock
-            title="Single-player settings"
-            current={summary.current.singlePlayerSettings ? "On" : "Off"}
-            pending={summary.pending.singlePlayerSettings ? "On" : "Off"}
-            changed={summary.current.singlePlayerSettings !== summary.pending.singlePlayerSettings}
-          />
-          <Stack gap="xs">
+          {spToggleChanged && (
+            <ComparisonBlock
+              title="Single-player settings"
+              current={summary.current.singlePlayerSettings ? "On" : "Off"}
+              pending={summary.pending.singlePlayerSettings ? "On" : "Off"}
+              changed
+            />
+          )}
+          <Stack gap={6}>
             <Text fw={600} size="sm">
               Taming and breeding
             </Text>
-            {summary.current.rates.map((currentRate, index) => {
-              const pendingRate = summary.pending.rates[index];
-              if (!pendingRate) return null;
-              return <RateComparisonRow key={currentRate.settingId} current={currentRate} pending={pendingRate} />;
-            })}
+            <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">
+              {summary.current.rates.map((currentRate, index) => {
+                const pendingRate = summary.pending.rates[index];
+                if (!pendingRate) return null;
+                return <RateTile key={currentRate.settingId} current={currentRate} pending={pendingRate} />;
+              })}
+            </SimpleGrid>
           </Stack>
         </Stack>
       )}
@@ -59,53 +64,50 @@ export function PreviewEffectsModal(props: Props): ReactElement {
 
 function ComparisonBlock(props: { title: string; current: string; pending: string; changed: boolean }): ReactElement {
   return (
-    <Stack gap={4}>
-      <Group gap="xs">
-        <Text fw={600} size="sm">
-          {props.title}
-        </Text>
-        {props.changed && (
+    <Group gap="xs" wrap="wrap" align="baseline">
+      <Text fw={600} size="sm">
+        {props.title}
+      </Text>
+      {props.changed ? (
+        <>
           <Badge size="xs" color="attention" variant="light">
             Edited
           </Badge>
-        )}
-      </Group>
-      {props.changed ? (
-        <Group justify="space-between" gap="md" wrap="wrap">
-          <SideValue label="Saved" value={props.current} />
-          <SideValue label="Your draft" value={props.pending} emphasize />
-        </Group>
+          <Text size="sm" c="dimmed">
+            Saved {props.current}
+          </Text>
+          <Text size="sm" fw={700}>
+            Draft {props.pending}
+          </Text>
+        </>
       ) : (
         <Text size="sm">{props.current}</Text>
       )}
-    </Stack>
+    </Group>
   );
 }
 
-function RateComparisonRow(props: { current: PreviewEffectsRateRow; pending: PreviewEffectsRateRow }): ReactElement {
+function RateTile(props: { current: PreviewEffectsRateRow; pending: PreviewEffectsRateRow }): ReactElement {
   const changed = previewEffectsRateChanged(props.current, props.pending);
   return (
     <Stack
-      gap={4}
-      p="xs"
+      gap={2}
+      px="xs"
+      py={6}
       style={{
         border: "1px solid var(--app-color-border-subtle)",
         borderRadius: "var(--app-radius-sm)",
         background: changed
           ? "color-mix(in srgb, var(--app-color-attention) 8%, var(--app-color-surface-chrome))"
           : "var(--app-color-surface-chrome)",
+        minWidth: 0,
       }}
       data-preview-effects-rate={props.current.settingId}
     >
-      <Group gap="xs" justify="space-between" wrap="wrap">
-        <Group gap="xs">
-          <Text fw={600} size="sm">
-            {props.current.label}
-          </Text>
-          <Text c="dimmed" size="xs">
-            {props.current.iniKey}
-          </Text>
-        </Group>
+      <Group gap={6} wrap="nowrap" justify="space-between">
+        <Text fw={600} size="sm" truncate>
+          {props.current.label}
+        </Text>
         {changed && (
           <Badge size="xs" color="attention" variant="light">
             Edited
@@ -113,46 +115,28 @@ function RateComparisonRow(props: { current: PreviewEffectsRateRow; pending: Pre
         )}
       </Group>
       {changed ? (
-        <Group justify="space-between" gap="md" wrap="wrap" align="flex-start">
-          <RateSide label="Saved" row={props.current} />
-          <RateSide label="Your draft" row={props.pending} emphasize />
-        </Group>
+        <Stack gap={2}>
+          <RateLine prefix="Saved" row={props.current} />
+          <RateLine prefix="Draft" row={props.pending} emphasize />
+        </Stack>
       ) : (
-        <RateSide row={props.current} />
+        <RateLine row={props.current} />
       )}
     </Stack>
   );
 }
 
-function RateSide(props: { label?: string; row: PreviewEffectsRateRow; emphasize?: boolean }): ReactElement {
+function RateLine(props: { prefix?: string; row: PreviewEffectsRateRow; emphasize?: boolean }): ReactElement {
+  const inGame = props.row.inGameLabel ? ` · ${props.row.inGameLabel} in game` : "";
   return (
-    <Stack gap={2} style={{ minWidth: "10rem", flex: "1 1 10rem" }}>
-      {props.label ? (
-        <Text size="xs" c="dimmed">
-          {props.label}
+    <Text size="sm" fw={props.emphasize ? 700 : 500}>
+      {props.prefix ? `${props.prefix} ` : ""}
+      {props.row.configuredLabel}
+      {inGame ? (
+        <Text component="span" size="sm" c="dimmed" fw={400}>
+          {inGame}
         </Text>
       ) : null}
-      <Text size="sm" fw={props.emphasize ? 700 : 500}>
-        {props.row.configuredLabel}
-      </Text>
-      {props.row.inGameLabel ? (
-        <Text size="xs" c="dimmed">
-          About {props.row.inGameLabel} in game
-        </Text>
-      ) : null}
-    </Stack>
-  );
-}
-
-function SideValue(props: { label: string; value: string; emphasize?: boolean }): ReactElement {
-  return (
-    <Stack gap={2} style={{ minWidth: "10rem", flex: "1 1 10rem" }}>
-      <Text size="xs" c="dimmed">
-        {props.label}
-      </Text>
-      <Text size="sm" fw={props.emphasize ? 700 : 500}>
-        {props.value}
-      </Text>
-    </Stack>
+    </Text>
   );
 }

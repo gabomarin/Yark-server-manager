@@ -172,7 +172,7 @@ Save follows the open view. An error on an override blocks Save only while Overr
 
 `src/shared/ini/effective-settings.ts` is the shared pure domain for
 **configured → effective** rates. The Configuration assistant Pace and Breeding
-steps consume it; INI Files **How rates feel** (PINI-008 / #728) builds saved vs
+steps consume it; INI Files **Preview SP rates** (PINI-008 / #728) builds saved vs
 draft summaries through `src/shared/ini/preview-effects.ts` on top of the same
 engine instead of keeping local Single Player factors.
 

@@ -83,7 +83,7 @@ export function ConfigurationEditorHeader(props: Props): ReactElement {
                       onClick={onPreviewEffects}
                       disabled={previewDisabled}
                     >
-                      How rates feel
+                      Preview SP rates
                     </Button>
                   )}
                   {showReload && (
@@ -126,7 +126,7 @@ export function ConfigurationEditorHeader(props: Props): ReactElement {
                 <Group gap="xs" wrap="nowrap">
                   {showPreviewEffects && (
                     <FileActionIcon
-                      label="How rates feel"
+                      label="Preview SP rates"
                       size={actionSize}
                       disabled={previewDisabled}
                       onClick={onPreviewEffects}
