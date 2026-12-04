@@ -15,9 +15,7 @@ export type EffectiveRateSettingId =
   "tamingRate" | "eggHatchRate" | "maturationRate" | "matingIntervalMultiplier" | "cuddleIntervalMultiplier";
 
 /** How the configured value appears in the INI / draft. */
-type EffectiveConfiguredPresence =
-  | { readonly kind: "absent" }
-  | { readonly kind: "present"; readonly value: number };
+type EffectiveConfiguredPresence = { readonly kind: "absent" } | { readonly kind: "present"; readonly value: number };
 
 type EffectiveBaseSource = "configured" | "previewFallback";
 
