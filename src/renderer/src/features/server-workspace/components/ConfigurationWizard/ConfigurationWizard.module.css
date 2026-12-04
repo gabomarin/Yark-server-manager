@@ -166,6 +166,11 @@
   min-height: 48px;
 }
 
+.changeRowSinglePlayer {
+  border-color: color-mix(in srgb, var(--app-color-attention) 45%, var(--app-color-border-subtle));
+  background: color-mix(in srgb, var(--app-color-attention) 10%, var(--app-color-surface-chrome));
+}
+
 .presetSummary:global(.mantine-Card-root) {
   display: grid;
   gap: var(--app-space-sm);
@@ -177,6 +182,11 @@
   border: 1px solid var(--app-color-border-subtle);
   border-radius: var(--app-panel-radius);
   background: color-mix(in srgb, var(--app-color-panel) 78%, transparent);
+}
+
+.presetValueSinglePlayer {
+  border-color: color-mix(in srgb, var(--app-color-attention) 45%, var(--app-color-border-subtle));
+  background: color-mix(in srgb, var(--app-color-attention) 10%, var(--app-color-panel));
 }
 
 .difficultySummary {

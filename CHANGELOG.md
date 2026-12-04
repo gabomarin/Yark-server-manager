@@ -9,6 +9,10 @@ How to bump versions and cut releases: see [docs/versioning.md](docs/versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Shared **effective settings** engine for Single Player rate previews; the Configuration assistant Pace, Breeding, and Review steps show the INI value and a separate approx in-game rate when SP is on (including when only the SP toggle changes), highlight those rates, and note other Single Player runtime effects (#726).
+
 ### Changed
 
 - Dependencies: Mantine and mantine-datatable **9.8**, Electron **43.8.13**, React **19.3**, plus electron-builder/updater and tooling patches (knip, Playwright, Prettier, TypeScript-ESLint). Theme sets **cursorType pointer** so Button/ActionIcon keep the hand cursor after Mantine 9.8 stopped hardcoding it on UnstyledButton.

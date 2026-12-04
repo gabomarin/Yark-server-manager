@@ -168,6 +168,25 @@ Game.ini Visual also has a Loot view on that row, beside Engrams, for `ConfigOve
 
 Save follows the open view. An error on an override blocks Save only while Overrides is open. Settings writes the other Game.ini keys, Points per level writes `OverridePlayerLevelEngramPoints`, and GameUserSettings.ini writes that file. A dot on another view means that view still has unsaved lines.
 
+## Effective settings engine (PINI-006 / #726)
+
+`src/shared/ini/effective-settings.ts` is the shared pure domain for
+**configured → effective** rates. The Configuration assistant Pace and Breeding
+steps consume it; INI Files and the preview modal (PINI-008) must use the same
+module instead of keeping local Single Player factors.
+
+Contract:
+
+- Curated rate ids today: taming, egg hatch, maturation, mating interval, cuddle
+  interval (wiki.gg Single Player multiply factors).
+- Input keeps **absent** vs **present** distinct.
+- Preview may use a labeled ASA fallback (`previewFallback`) when the key is
+  absent; `pendingWriteValue` stays `null` so a fallback never becomes a write.
+- No React UI may own factors, formulas, or fallback resolution for these keys.
+
+XP / engram / tamed-stat Single Player effects that are not a single multiplier
+remain warnings outside this engine (PINI-009). Creature baselines are PINI-007.
+
 ## Diagnostics
 
 `diagnoseIniSettingMetaCatalog()` checks duplicate identities, unsupported enums,

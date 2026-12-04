@@ -10,11 +10,12 @@ interface Props {
   clusterId: string | null;
   useClusterSeed: boolean;
   serverActive: boolean;
+  singlePlayerSettings: boolean;
   changes: ReturnType<typeof wizardChanges>;
 }
 
 export function WizardReviewStep(props: Props): ReactElement {
-  const { clusterPathSelected, clusterId, useClusterSeed, serverActive, changes } = props;
+  const { clusterPathSelected, clusterId, useClusterSeed, serverActive, singlePlayerSettings, changes } = props;
 
   return (
     <WizardStep
@@ -50,6 +51,11 @@ export function WizardReviewStep(props: Props): ReactElement {
         </Stack>
       ) : (
         <>
+          {singlePlayerSettings && (
+            <AppAlert color="attention" title="Single-player settings stay on" mb="md">
+              SP on rows show your saved rate, then the approximate boosted rate in game.
+            </AppAlert>
+          )}
           {changes.length === 0 ? (
             <AppAlert color="blue" title="No changes">
               The draft matches the server&apos;s current configuration.

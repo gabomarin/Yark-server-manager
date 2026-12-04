@@ -1,12 +1,18 @@
 import type { ReactElement } from "react";
 import { SimpleGrid, Text } from "@mantine/core";
 import {
+  formatConfiguredRateLabel,
+  formatInGameApproxRateLabel,
+  resolvePresentEffectiveRate,
+  singlePlayerFactorForSetting,
+} from "@shared/ini/effective-settings";
+import {
   BREEDING_PRESETS,
-  SINGLE_PLAYER_RATE_FACTORS,
   type BreedingPresetId,
   type ConfigurationWizardDraft,
 } from "../../configuration-wizard/configurationWizardModel";
-import { effectiveRateLabel, PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
+import { AppAlert } from "@ui/AppAlert/AppAlert";
+import { PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
 
 interface Props {
   draft: ConfigurationWizardDraft;
@@ -16,12 +22,23 @@ interface Props {
 
 export function WizardBreedingStep(props: Props): ReactElement {
   const { draft, breedingPreset, onBreedingPresetChange } = props;
+  const spOn = draft.singlePlayerSettings;
+  const hatch = resolvePresentEffectiveRate("eggHatchRate", draft.eggHatchRate, spOn);
+  const mature = resolvePresentEffectiveRate("maturationRate", draft.maturationRate, spOn);
+  const matingWait = resolvePresentEffectiveRate("matingIntervalMultiplier", draft.matingIntervalMultiplier, spOn);
+  const cuddle = resolvePresentEffectiveRate("cuddleIntervalMultiplier", draft.cuddleIntervalMultiplier, spOn);
 
   return (
     <WizardStep
       title="Tune breeding"
       description="Pick an intensity; the wizard coordinates hatching, growth, mating, and care."
     >
+      {spOn && (
+        <AppAlert color="attention" title="Single-player settings are on" mb="md">
+          Highlighted tiles list the rate written to the file; the second line is about how fast it plays with the solo
+          boost applied. Mating speed, imprint, and cuddle grace are not boosted again.
+        </AppAlert>
+      )}
       <PresetSelector
         value={breedingPreset}
         onChange={onBreedingPresetChange}
@@ -33,36 +50,40 @@ export function WizardBreedingStep(props: Props): ReactElement {
         <SimpleGrid cols={{ base: 1, xs: 2, sm: 4 }} spacing="xs">
           <PresetValue
             label="Hatching"
-            value={effectiveRateLabel(
-              draft.eggHatchRate,
-              SINGLE_PLAYER_RATE_FACTORS.eggHatchRate,
-              draft.singlePlayerSettings,
-            )}
+            value={formatConfiguredRateLabel(draft.eggHatchRate)}
+            hint={formatInGameApproxRateLabel(hatch)}
+            emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("eggHatchRate")}
           />
           <PresetValue
             label="Maturation"
-            value={effectiveRateLabel(
-              draft.maturationRate,
-              SINGLE_PLAYER_RATE_FACTORS.maturationRate,
-              draft.singlePlayerSettings,
-            )}
+            value={formatConfiguredRateLabel(draft.maturationRate)}
+            hint={formatInGameApproxRateLabel(mature)}
+            emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("maturationRate")}
           />
           <PresetValue
             label="Mating wait"
-            value={effectiveRateLabel(
-              draft.matingIntervalMultiplier,
-              SINGLE_PLAYER_RATE_FACTORS.matingIntervalMultiplier,
-              draft.singlePlayerSettings,
-            )}
+            value={
+              spOn
+                ? formatConfiguredRateLabel(draft.matingIntervalMultiplier)
+                : `${draft.matingIntervalMultiplier}× of base interval`
+            }
+            hint={formatInGameApproxRateLabel(matingWait)}
+            emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("matingIntervalMultiplier")}
           />
           <PresetValue label="Mating speed" value={`${draft.matingSpeedMultiplier}×`} />
           <PresetValue
             label="Cuddle interval"
-            value={effectiveRateLabel(
-              draft.cuddleIntervalMultiplier,
-              SINGLE_PLAYER_RATE_FACTORS.cuddleIntervalMultiplier,
-              draft.singlePlayerSettings,
-            )}
+            value={
+              spOn
+                ? formatConfiguredRateLabel(draft.cuddleIntervalMultiplier)
+                : `${draft.cuddleIntervalMultiplier}× of base interval`
+            }
+            hint={formatInGameApproxRateLabel(cuddle)}
+            emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("cuddleIntervalMultiplier")}
           />
           <PresetValue label="Imprint amount" value={`${draft.babyImprintAmountMultiplier}×`} />
           <PresetValue label="Cuddle grace" value={`${draft.babyCuddleGracePeriodMultiplier}×`} />

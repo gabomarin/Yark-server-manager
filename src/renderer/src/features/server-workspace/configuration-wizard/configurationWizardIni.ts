@@ -1,3 +1,12 @@
+import {
+  type EffectiveRateSettingId,
+  SINGLE_PLAYER_RATE_FACTORS,
+  formatConfiguredRateLabel,
+  formatInGameApproxRateLabel,
+  isEffectiveRateSettingId,
+  resolvePresentEffectiveRate,
+  singlePlayerFactorForSetting,
+} from "@shared/ini/effective-settings";
 import { parseIniTextRows, setIniTextValue } from "@shared/ini/ini-text";
 import type { IniFileKey, ServerIniPayload } from "@shared/types";
 import { SETTINGS, type WizardSetting } from "./configurationWizardIniSettings";
@@ -135,13 +144,57 @@ export function wizardChanges(initial: ConfigurationWizardDraft, current: Config
     ) {
       continue;
     }
+    const rateField = isEffectiveRateSettingId(field) ? field : null;
+    const singlePlayerRate = Boolean(rateField && (initial.singlePlayerSettings || current.singlePlayerSettings));
+    const beforeInGame =
+      rateField && typeof initial[field] === "number" && initial.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, initial[field] as number, true)) ??
+          undefined)
+        : undefined;
+    const afterInGame =
+      rateField && typeof current[field] === "number" && current.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, current[field] as number, true)) ??
+          undefined)
+        : undefined;
     changes.push({
       field,
       label: FIELD_LABELS[field],
       iniKey: FIELD_INI_KEYS[field] ?? FIELD_LABELS[field],
       before: formatFieldValue(field, initial[field]),
       after: formatFieldValue(field, current[field]),
+      ...(beforeInGame ? { beforeInGame } : {}),
+      ...(afterInGame ? { afterInGame } : {}),
+      ...(singlePlayerRate && rateField
+        ? { singlePlayerRate: true, singlePlayerFactor: singlePlayerFactorForSetting(rateField) }
+        : {}),
     });
+  }
+
+  // Toggle-only SP: configured rates are unchanged, but in-game feel flips — surface those rows.
+  if (initial.singlePlayerSettings !== current.singlePlayerSettings) {
+    const changedFields = new Set(changes.map((change) => change.field));
+    for (const rateField of Object.keys(SINGLE_PLAYER_RATE_FACTORS) as EffectiveRateSettingId[]) {
+      if (changedFields.has(rateField)) continue;
+      const value = current[rateField];
+      if (typeof value !== "number") continue;
+      const beforeInGame = initial.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, value, true)) ?? undefined)
+        : undefined;
+      const afterInGame = current.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, value, true)) ?? undefined)
+        : undefined;
+      changes.push({
+        field: rateField,
+        label: FIELD_LABELS[rateField],
+        iniKey: FIELD_INI_KEYS[rateField] ?? FIELD_LABELS[rateField],
+        before: formatConfiguredRateLabel(value),
+        after: formatConfiguredRateLabel(value),
+        ...(beforeInGame ? { beforeInGame } : {}),
+        ...(afterInGame ? { afterInGame } : {}),
+        singlePlayerRate: true,
+        singlePlayerFactor: singlePlayerFactorForSetting(rateField),
+      });
+    }
   }
 
   if (
@@ -246,8 +299,10 @@ function formatFieldValue(
   if (typeof value === "boolean") return value ? "Enabled" : "Disabled";
   if (field === "maxWildDinoLevel") return `Level ${value}`;
   if (field === "structurePickupSeconds") return `${value} s`;
-  if (field === "matingIntervalMultiplier" || field === "cuddleIntervalMultiplier") {
-    return `${value}× of base interval`;
+  if (isEffectiveRateSettingId(field) && typeof value === "number") {
+    // Plain `N×` so Review before/after stay comparable when SP turns on.
+    // Pace/Breeding tiles still say “of base interval” when SP is off.
+    return formatConfiguredRateLabel(value);
   }
   return `${value}×`;
 }

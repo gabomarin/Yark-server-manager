@@ -243,6 +243,60 @@ describe("configuration wizard model", () => {
     expect(changes.some((change) => change.label === "Game mode")).toBe(true);
   });
 
+  it("shows configured rates plus separate in-game approx when Single Player is on", () => {
+    const initial = { ...draftFromIniPayload(payload), singlePlayerSettings: true, tamingRate: 1 };
+    const next = { ...initial, tamingRate: 2, eggHatchRate: 2 };
+    const changes = wizardChanges(initial, next);
+
+    const taming = changes.find((change) => change.field === "tamingRate");
+    expect(taming?.before).toBe("1×");
+    expect(taming?.after).toBe("2×");
+    expect(taming?.beforeInGame).toBe("≈2.5×");
+    expect(taming?.afterInGame).toBe("≈5×");
+    expect(taming?.singlePlayerRate).toBe(true);
+    expect(taming?.singlePlayerFactor).toBe(2.5);
+
+    const hatch = changes.find((change) => change.field === "eggHatchRate");
+    expect(hatch?.before).toBe("1×");
+    expect(hatch?.after).toBe("2×");
+    expect(hatch?.beforeInGame).toBe("≈9×");
+    expect(hatch?.afterInGame).toBe("≈18×");
+    expect(hatch?.singlePlayerRate).toBe(true);
+    expect(hatch?.singlePlayerFactor).toBe(9);
+  });
+
+  it("keeps base rate labels when Single Player is off", () => {
+    const initial = draftFromIniPayload(payload);
+    const next = { ...initial, tamingRate: 3 };
+    const changes = wizardChanges(initial, next);
+    const taming = changes.find((change) => change.field === "tamingRate");
+
+    expect(taming?.before).toBe("1×");
+    expect(taming?.after).toBe("3×");
+    expect(taming?.beforeInGame).toBeUndefined();
+    expect(taming?.afterInGame).toBeUndefined();
+    expect(taming?.singlePlayerRate).toBeUndefined();
+  });
+
+  it("surfaces SP-affected rate rows when only the Single Player toggle changes", () => {
+    const initial = { ...draftFromIniPayload(payload), tamingRate: 2 };
+    const next = { ...initial, singlePlayerSettings: true };
+    const changes = wizardChanges(initial, next);
+
+    expect(changes.some((change) => change.field === "singlePlayerSettings")).toBe(true);
+    const taming = changes.find((change) => change.field === "tamingRate");
+    expect(taming?.before).toBe("2×");
+    expect(taming?.after).toBe("2×");
+    expect(taming?.beforeInGame).toBeUndefined();
+    expect(taming?.afterInGame).toBe("≈5×");
+    expect(taming?.singlePlayerRate).toBe(true);
+    expect(taming?.singlePlayerFactor).toBe(2.5);
+
+    const hatch = changes.find((change) => change.field === "eggHatchRate");
+    expect(hatch?.afterInGame).toMatch(/^≈/);
+    expect(hatch?.singlePlayerRate).toBe(true);
+  });
+
   it("applies world settings from experience profiles without MaxPlayers", () => {
     const initial = draftFromIniPayload(payload);
     const next = applyExperienceProfile(initial, "friends");

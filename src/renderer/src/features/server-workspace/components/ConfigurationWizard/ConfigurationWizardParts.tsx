@@ -9,14 +9,36 @@ import {
   Sword,
   Skull,
 } from "@phosphor-icons/react";
-import { Badge, Group, SegmentedControl, Stack, Switch, Text, ThemeIcon, Title, UnstyledButton } from "@mantine/core";
 import {
-  formatWizardNumber,
+  Badge,
+  Group,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  ThemeIcon,
+  Title,
+  Tooltip,
+  UnstyledButton,
+} from "@mantine/core";
+import { formatInGameChangeLine, formatSinglePlayerMultiplyTooltip } from "@shared/ini/effective-settings";
+import {
   type ExperienceProfileId,
+  type WizardChange,
   type wizardChanges,
 } from "../../configuration-wizard/configurationWizardModel";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
 import classes from "./ConfigurationWizard.module.css";
+
+function SinglePlayerOnBadge({ factor, size }: { factor: number; size: "xs" | "sm" }): ReactElement {
+  return (
+    <Tooltip label={formatSinglePlayerMultiplyTooltip(factor)} multiline maw={280} withArrow>
+      <Badge color="attention" variant="light" size={size} style={{ cursor: "help" }}>
+        SP on
+      </Badge>
+    </Tooltip>
+  );
+}
 
 export function WizardShell({ children }: { children: ReactNode }): ReactElement {
   return (
@@ -228,48 +250,91 @@ export function PresetSelector({
   );
 }
 
-export function PresetValue({ label, value }: { label: string; value: string }): ReactElement {
+export function PresetValue({
+  label,
+  value,
+  hint,
+  emphasize,
+  singlePlayerFactor,
+}: {
+  label: string;
+  value: string;
+  /** Secondary line, e.g. approx in-game rate with SP on. */
+  hint?: string | null;
+  /** Highlight rates ARK multiplies again when Single Player is on. */
+  emphasize?: boolean;
+  /** Extra SP multiply factor for the SP on badge tooltip. */
+  singlePlayerFactor?: number;
+}): ReactElement {
+  const showSpBadge = Boolean(emphasize && singlePlayerFactor != null);
   return (
-    <div className={classes.presetValue}>
-      <Text c="dimmed" size="xs">
-        {label}
-      </Text>
+    <div
+      className={`${classes.presetValue}${emphasize ? ` ${classes.presetValueSinglePlayer}` : ""}`}
+      data-single-player-rate={emphasize ? "true" : undefined}
+    >
+      <Group gap={4} wrap="wrap">
+        <Text c="dimmed" size="xs">
+          {label}
+        </Text>
+        {showSpBadge && singlePlayerFactor != null && <SinglePlayerOnBadge factor={singlePlayerFactor} size="xs" />}
+      </Group>
       <Text fw={700} size="sm">
         {value}
       </Text>
+      {hint ? (
+        <Text c="dimmed" size="xs">
+          About {hint} in game
+        </Text>
+      ) : null}
     </div>
   );
 }
 
-export function effectiveRateLabel(
-  configured: number,
-  singlePlayerFactor: number,
-  singlePlayerSettings: boolean,
-): string {
-  if (!singlePlayerSettings) return `${formatWizardNumber(configured)}×`;
-  return `${formatWizardNumber(configured)}× → ${formatWizardNumber(configured * singlePlayerFactor)}×`;
-}
-
-export function ChangeRow({ change }: { change: ReturnType<typeof wizardChanges>[number] }): ReactElement {
+export function ChangeRow({
+  change,
+}: {
+  change: WizardChange | ReturnType<typeof wizardChanges>[number];
+}): ReactElement {
+  const singlePlayerRate = Boolean(change.singlePlayerRate);
+  const inGameLine = formatInGameChangeLine(change.beforeInGame, change.afterInGame);
   return (
-    <Group className={classes.changeRow} justify="space-between" align="flex-start" wrap="nowrap" gap="lg">
-      <Stack gap={2} style={{ minWidth: 0 }}>
-        <Text fw={600} size="sm">
-          {change.label}
-        </Text>
+    <Group
+      className={`${classes.changeRow}${singlePlayerRate ? ` ${classes.changeRowSinglePlayer}` : ""}`}
+      justify="space-between"
+      align="flex-start"
+      wrap="wrap"
+      gap="lg"
+      data-single-player-rate={singlePlayerRate ? "true" : undefined}
+    >
+      <Stack gap={2} style={{ minWidth: 0, flex: "1 1 12rem" }}>
+        <Group gap="xs" wrap="wrap">
+          <Text fw={600} size="sm">
+            {change.label}
+          </Text>
+          {singlePlayerRate && change.singlePlayerFactor != null && (
+            <SinglePlayerOnBadge factor={change.singlePlayerFactor} size="sm" />
+          )}
+        </Group>
         <Text c="dimmed" size="xs">
           {change.iniKey}
         </Text>
       </Stack>
-      <Group gap="xs" wrap="nowrap">
-        <Text c="dimmed" size="sm">
-          {change.before}
-        </Text>
-        <ArrowRight size={14} />
-        <Text size="sm" fw={600}>
-          {change.after}
-        </Text>
-      </Group>
+      <Stack gap={2} align="flex-end" style={{ minWidth: 0, flex: "1 1 8rem" }}>
+        <Group gap="xs" wrap="wrap" justify="flex-end">
+          <Text c="dimmed" size="sm">
+            {change.before}
+          </Text>
+          <ArrowRight size={14} />
+          <Text size="sm" fw={600}>
+            {change.after}
+          </Text>
+        </Group>
+        {inGameLine && (
+          <Text c="dimmed" size="xs" style={{ textAlign: "right", overflowWrap: "anywhere" }}>
+            {inGameLine}
+          </Text>
+        )}
+      </Stack>
     </Group>
   );
 }

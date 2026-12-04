@@ -1,20 +1,11 @@
 import { z } from "zod";
+import { formatEffectiveRateNumber } from "@shared/ini/effective-settings";
 
 export type ExperienceProfileId = "current" | "cluster" | "friends" | "communityPve" | "communityPvp" | "hardcore";
 
 export type ProgressionPresetId = "base" | "balanced" | "fast" | "veryFast";
 export type BreedingPresetId = "base" | "balanced" | "fast" | "veryFast";
 export type WorldPresetId = "veryEasy" | "easy" | "medium" | "hard" | "veryHard";
-
-// Additional factors applied by ARK on top of the configured INI values.
-// Source: https://ark.wiki.gg/wiki/Single_Player
-export const SINGLE_PLAYER_RATE_FACTORS = {
-  tamingRate: 2.5,
-  eggHatchRate: 9,
-  maturationRate: 35,
-  matingIntervalMultiplier: 0.15,
-  cuddleIntervalMultiplier: 0.17,
-} as const;
 
 export interface ConfigurationWizardDraft {
   profile: ExperienceProfileId;
@@ -127,10 +118,22 @@ export interface WizardChange {
   label: string;
   /** Real GameUserSettings / Game.ini key name for operators. */
   iniKey: string;
+  /** Configured value written to the INI (not the in-game SP product). */
   before: string;
   after: string;
+  /**
+   * Approx in-game rate with Single Player on (e.g. `≈50×`), when that side
+   * had SP enabled. Shown on a second line so Review does not chain arrows.
+   */
+  beforeInGame?: string;
+  afterInGame?: string;
+  /** True when this curated rate is affected by Single Player on either side. */
+  singlePlayerRate?: boolean;
+  /** Extra SP multiply factor for tooltip (e.g. 2.5 for taming). */
+  singlePlayerFactor?: number;
 }
 
+/** Wizard number formatting — shared with the effective-settings engine. */
 export function formatWizardNumber(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+  return formatEffectiveRateNumber(value);
 }
