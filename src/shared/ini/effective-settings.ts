@@ -134,7 +134,18 @@ export function formatConfiguredRateLabel(value: number): string {
 
 /** Tooltip copy for SP-on badges: the extra factor ARK applies for this rate. */
 export function formatSinglePlayerMultiplyTooltip(factor: number): string {
-  return `ARK multiplies this rate by ${formatEffectiveRateNumber(factor)}× when Single Player settings are on.`;
+  return `With single-player on, the game multiplies this by ${formatEffectiveRateNumber(factor)}×.`;
+}
+
+/**
+ * Second-line Review copy for SP-affected rates.
+ * Avoids a bare dash when only one side had single-player on.
+ */
+export function formatInGameChangeLine(beforeInGame?: string, afterInGame?: string): string | null {
+  if (beforeInGame && afterInGame) return `About ${beforeInGame} → ${afterInGame} in game`;
+  if (afterInGame) return `About ${afterInGame} in game`;
+  if (beforeInGame) return `Was about ${beforeInGame} in game`;
+  return null;
 }
 
 export function singlePlayerFactorForSetting(settingId: EffectiveRateSettingId): number {

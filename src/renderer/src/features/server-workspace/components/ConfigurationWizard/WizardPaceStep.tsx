@@ -43,8 +43,8 @@ export function WizardPaceStep(props: Props): ReactElement {
     >
       {spOn && (
         <AppAlert color="attention" title="Single-player settings are on" mb="md">
-          Highlighted rates show the value written to the INI and the approx in-game rate after ARK multiplies again.
-          Experience cannot be shown as a single multiplier while Single Player is on.
+          Highlighted rates show what you save, then about how fast it feels in game. Experience still cannot be shown
+          as one number while this is on.
         </AppAlert>
       )}
       <PresetSelector

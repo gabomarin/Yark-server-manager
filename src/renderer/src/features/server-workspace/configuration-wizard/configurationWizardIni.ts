@@ -4,7 +4,6 @@ import {
   isEffectiveRateSettingId,
   resolvePresentEffectiveRate,
   singlePlayerFactorForSetting,
-  type EffectiveRateSettingId,
 } from "@shared/ini/effective-settings";
 import { parseIniTextRows, setIniTextValue } from "@shared/ini/ini-text";
 import type { IniFileKey, ServerIniPayload } from "@shared/types";
@@ -159,8 +158,8 @@ export function wizardChanges(initial: ConfigurationWizardDraft, current: Config
       field,
       label: FIELD_LABELS[field],
       iniKey: FIELD_INI_KEYS[field] ?? FIELD_LABELS[field],
-      before: formatFieldValue(field, initial[field], initial.singlePlayerSettings),
-      after: formatFieldValue(field, current[field], current.singlePlayerSettings),
+      before: formatFieldValue(field, initial[field]),
+      after: formatFieldValue(field, current[field]),
       ...(beforeInGame ? { beforeInGame } : {}),
       ...(afterInGame ? { afterInGame } : {}),
       ...(singlePlayerRate && rateField
@@ -266,26 +265,15 @@ function formatDifficulty(draft: ConfigurationWizardDraft): string {
 function formatFieldValue(
   field: keyof ConfigurationWizardDraft,
   value: ConfigurationWizardDraft[keyof ConfigurationWizardDraft],
-  singlePlayerSettings: boolean,
 ): string {
   if (field === "pve") return value ? "PvE" : "PvP";
   if (typeof value === "boolean") return value ? "Enabled" : "Disabled";
   if (field === "maxWildDinoLevel") return `Level ${value}`;
   if (field === "structurePickupSeconds") return `${value} s`;
   if (isEffectiveRateSettingId(field) && typeof value === "number") {
-    return formatConfiguredRateField(field, value, singlePlayerSettings);
+    // Plain `N×` so Review before/after stay comparable when SP turns on.
+    // Pace/Breeding tiles still say “of base interval” when SP is off.
+    return formatConfiguredRateLabel(value);
   }
   return `${value}×`;
-}
-
-/** Configured-only label for Review primary row (in-game approx lives on beforeInGame/afterInGame). */
-function formatConfiguredRateField(
-  field: EffectiveRateSettingId,
-  value: number,
-  singlePlayerSettings: boolean,
-): string {
-  if (!singlePlayerSettings && (field === "matingIntervalMultiplier" || field === "cuddleIntervalMultiplier")) {
-    return `${formatNumber(value)}× of base interval`;
-  }
-  return formatConfiguredRateLabel(value);
 }

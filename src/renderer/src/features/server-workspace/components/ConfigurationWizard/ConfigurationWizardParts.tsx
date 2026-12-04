@@ -21,7 +21,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { formatSinglePlayerMultiplyTooltip } from "@shared/ini/effective-settings";
+import { formatInGameChangeLine, formatSinglePlayerMultiplyTooltip } from "@shared/ini/effective-settings";
 import {
   type ExperienceProfileId,
   type WizardChange,
@@ -283,7 +283,7 @@ export function PresetValue({
       </Text>
       {hint ? (
         <Text c="dimmed" size="xs">
-          {hint} in-game
+          About {hint} in game
         </Text>
       ) : null}
     </div>
@@ -296,7 +296,7 @@ export function ChangeRow({
   change: WizardChange | ReturnType<typeof wizardChanges>[number];
 }): ReactElement {
   const singlePlayerRate = Boolean(change.singlePlayerRate);
-  const showInGame = Boolean(change.beforeInGame || change.afterInGame);
+  const inGameLine = formatInGameChangeLine(change.beforeInGame, change.afterInGame);
   return (
     <Group
       className={`${classes.changeRow}${singlePlayerRate ? ` ${classes.changeRowSinglePlayer}` : ""}`}
@@ -329,9 +329,9 @@ export function ChangeRow({
             {change.after}
           </Text>
         </Group>
-        {showInGame && (
+        {inGameLine && (
           <Text c="dimmed" size="xs">
-            In-game {change.beforeInGame ?? "—"} → {change.afterInGame ?? "—"}
+            {inGameLine}
           </Text>
         )}
       </Stack>

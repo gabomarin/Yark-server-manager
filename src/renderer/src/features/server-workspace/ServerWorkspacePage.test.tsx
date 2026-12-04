@@ -1206,7 +1206,7 @@ describe("ServerWorkspacePage", () => {
     expect(within(changesDialog).getByText("Taming")).toBeInTheDocument();
     expect(within(changesDialog).getByText("TamingSpeedMultiplier")).toBeInTheDocument();
     expect(within(changesDialog).getByText("3×")).toBeInTheDocument();
-    expect(within(changesDialog).getByText(/In-game .*≈7\.5×/)).toBeInTheDocument();
+    expect(within(changesDialog).getByText(/About .*≈7\.5× in game/)).toBeInTheDocument();
     expect(within(changesDialog).getAllByText("SP on").length).toBeGreaterThan(0);
     expect(within(changesDialog).getByText("Enable single-player settings")).toBeInTheDocument();
     await user.keyboard("{Escape}");
@@ -1215,7 +1215,7 @@ describe("ServerWorkspacePage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Draft changes" })).not.toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("alert", { name: "Single-player settings are on" })).toBeVisible();
-    expect(screen.getByText("≈7.5× in-game")).toBeVisible();
+    expect(screen.getByText("About ≈7.5× in game")).toBeVisible();
     expect(screen.getByText("Max wild level 150")).toBeVisible();
     expect(screen.getByText("WildCard official")).toBeVisible();
     expect(screen.queryByText(/DifficultyOffset/)).not.toBeInTheDocument();
@@ -1223,8 +1223,8 @@ describe("ServerWorkspacePage", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/DifficultyOffset/);
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("alert", { name: "Single-player settings are on" })).toBeVisible();
-    expect(screen.getByText("≈45× in-game")).toBeVisible();
-    expect(screen.getByText("≈0.075× in-game")).toBeVisible();
+    expect(screen.getByText("About ≈45× in game")).toBeVisible();
+    expect(screen.getByText("About ≈0.075× in game")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(screen.getByRole("heading", { name: "Define how the world feels" })).toBeVisible();
     expect(screen.getByRole("radio", { name: "Very easy" })).toBeChecked();
@@ -1233,7 +1233,7 @@ describe("ServerWorkspacePage", () => {
     expect(screen.getByRole("heading", { name: "Review before applying" })).toBeVisible();
     expect(screen.getByRole("alert", { name: "Single-player settings stay on" })).toBeVisible();
     expect(screen.getByText("TamingSpeedMultiplier")).toBeVisible();
-    expect(screen.getByText(/In-game .*≈7\.5×/)).toBeVisible();
+    expect(screen.getByText(/About .*≈7\.5× in game/)).toBeVisible();
     expect(screen.getAllByText("SP on").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /View \d+ changes/ })).not.toBeInTheDocument();
     vi.mocked(window.api.previewServerIni).mockResolvedValue({

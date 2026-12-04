@@ -35,8 +35,8 @@ export function WizardBreedingStep(props: Props): ReactElement {
     >
       {spOn && (
         <AppAlert color="attention" title="Single-player settings are on" mb="md">
-          Highlighted rates show the INI value and the approx in-game rate after ARK multiplies again. Mating speed,
-          imprint amount, and cuddle grace are not part of that Single Player multiply set.
+          Highlighted rates show what you save, then about how fast it feels in game. Mating speed, imprint, and cuddle
+          grace are not boosted again by single-player.
         </AppAlert>
       )}
       <PresetSelector
