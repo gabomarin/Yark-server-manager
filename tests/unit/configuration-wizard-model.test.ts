@@ -254,6 +254,7 @@ describe("configuration wizard model", () => {
     expect(taming?.beforeInGame).toBe("≈2.5×");
     expect(taming?.afterInGame).toBe("≈5×");
     expect(taming?.singlePlayerRate).toBe(true);
+    expect(taming?.singlePlayerFactor).toBe(2.5);
 
     const hatch = changes.find((change) => change.field === "eggHatchRate");
     expect(hatch?.before).toBe("1×");
@@ -261,6 +262,7 @@ describe("configuration wizard model", () => {
     expect(hatch?.beforeInGame).toBe("≈9×");
     expect(hatch?.afterInGame).toBe("≈18×");
     expect(hatch?.singlePlayerRate).toBe(true);
+    expect(hatch?.singlePlayerFactor).toBe(9);
   });
 
   it("keeps base rate labels when Single Player is off", () => {

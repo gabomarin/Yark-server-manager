@@ -4,6 +4,7 @@ import {
   formatConfiguredRateLabel,
   formatInGameApproxRateLabel,
   resolvePresentEffectiveRate,
+  singlePlayerFactorForSetting,
 } from "@shared/ini/effective-settings";
 import {
   BREEDING_PRESETS,
@@ -52,12 +53,14 @@ export function WizardBreedingStep(props: Props): ReactElement {
             value={formatConfiguredRateLabel(draft.eggHatchRate)}
             hint={formatInGameApproxRateLabel(hatch)}
             emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("eggHatchRate")}
           />
           <PresetValue
             label="Maturation"
             value={formatConfiguredRateLabel(draft.maturationRate)}
             hint={formatInGameApproxRateLabel(mature)}
             emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("maturationRate")}
           />
           <PresetValue
             label="Mating wait"
@@ -68,6 +71,7 @@ export function WizardBreedingStep(props: Props): ReactElement {
             }
             hint={formatInGameApproxRateLabel(matingWait)}
             emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("matingIntervalMultiplier")}
           />
           <PresetValue label="Mating speed" value={`${draft.matingSpeedMultiplier}×`} />
           <PresetValue
@@ -79,6 +83,7 @@ export function WizardBreedingStep(props: Props): ReactElement {
             }
             hint={formatInGameApproxRateLabel(cuddle)}
             emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("cuddleIntervalMultiplier")}
           />
           <PresetValue label="Imprint amount" value={`${draft.babyImprintAmountMultiplier}×`} />
           <PresetValue label="Cuddle grace" value={`${draft.babyCuddleGracePeriodMultiplier}×`} />

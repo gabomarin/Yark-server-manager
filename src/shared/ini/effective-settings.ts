@@ -132,6 +132,15 @@ export function formatConfiguredRateLabel(value: number): string {
   return `${formatEffectiveRateNumber(value)}×`;
 }
 
+/** Tooltip copy for SP-on badges: the extra factor ARK applies for this rate. */
+export function formatSinglePlayerMultiplyTooltip(factor: number): string {
+  return `ARK multiplies this rate by ${formatEffectiveRateNumber(factor)}× when Single Player settings are on.`;
+}
+
+export function singlePlayerFactorForSetting(settingId: EffectiveRateSettingId): number {
+  return SINGLE_PLAYER_RATE_FACTORS[settingId];
+}
+
 /**
  * Approx in-game rate after Single Player transforms, or `null` when SP is off.
  * Example: `≈350×`.

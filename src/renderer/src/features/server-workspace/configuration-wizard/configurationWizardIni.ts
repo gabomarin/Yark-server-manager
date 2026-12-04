@@ -3,6 +3,7 @@ import {
   formatInGameApproxRateLabel,
   isEffectiveRateSettingId,
   resolvePresentEffectiveRate,
+  singlePlayerFactorForSetting,
   type EffectiveRateSettingId,
 } from "@shared/ini/effective-settings";
 import { parseIniTextRows, setIniTextValue } from "@shared/ini/ini-text";
@@ -162,7 +163,9 @@ export function wizardChanges(initial: ConfigurationWizardDraft, current: Config
       after: formatFieldValue(field, current[field], current.singlePlayerSettings),
       ...(beforeInGame ? { beforeInGame } : {}),
       ...(afterInGame ? { afterInGame } : {}),
-      ...(singlePlayerRate ? { singlePlayerRate: true } : {}),
+      ...(singlePlayerRate && rateField
+        ? { singlePlayerRate: true, singlePlayerFactor: singlePlayerFactorForSetting(rateField) }
+        : {}),
     });
   }
 

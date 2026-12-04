@@ -5,6 +5,7 @@ import {
   formatConfiguredRateLabel,
   formatEffectiveRateLabel,
   formatInGameApproxRateLabel,
+  formatSinglePlayerMultiplyTooltip,
   isEffectiveRateSettingId,
   resolveEffectiveRate,
   resolvePresentEffectiveRate,
@@ -57,6 +58,9 @@ describe("effective-settings engine (PINI-006 / #726)", () => {
     expect(formatConfiguredRateLabel(1)).toBe("1×");
     expect(formatInGameApproxRateLabel(result)).toBe("≈2.5×");
     expect(formatEffectiveRateLabel(result)).toBe("1× → ≈2.5×");
+    expect(formatSinglePlayerMultiplyTooltip(2.5)).toBe(
+      "ARK multiplies this rate by 2.5× when Single Player settings are on.",
+    );
   });
 
   it("keeps absence distinct and never invents a pending write from preview fallback", () => {

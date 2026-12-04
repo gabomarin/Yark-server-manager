@@ -9,7 +9,19 @@ import {
   Sword,
   Skull,
 } from "@phosphor-icons/react";
-import { Badge, Group, SegmentedControl, Stack, Switch, Text, ThemeIcon, Title, UnstyledButton } from "@mantine/core";
+import {
+  Badge,
+  Group,
+  SegmentedControl,
+  Stack,
+  Switch,
+  Text,
+  ThemeIcon,
+  Title,
+  Tooltip,
+  UnstyledButton,
+} from "@mantine/core";
+import { formatSinglePlayerMultiplyTooltip } from "@shared/ini/effective-settings";
 import {
   type ExperienceProfileId,
   type WizardChange,
@@ -17,6 +29,16 @@ import {
 } from "../../configuration-wizard/configurationWizardModel";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
 import classes from "./ConfigurationWizard.module.css";
+
+function SinglePlayerOnBadge({ factor, size }: { factor: number; size: "xs" | "sm" }): ReactElement {
+  return (
+    <Tooltip label={formatSinglePlayerMultiplyTooltip(factor)} multiline maw={280} withArrow>
+      <Badge color="attention" variant="light" size={size} style={{ cursor: "help" }}>
+        SP on
+      </Badge>
+    </Tooltip>
+  );
+}
 
 export function WizardShell({ children }: { children: ReactNode }): ReactElement {
   return (
@@ -233,6 +255,7 @@ export function PresetValue({
   value,
   hint,
   emphasize,
+  singlePlayerFactor,
 }: {
   label: string;
   value: string;
@@ -240,7 +263,10 @@ export function PresetValue({
   hint?: string | null;
   /** Highlight rates ARK multiplies again when Single Player is on. */
   emphasize?: boolean;
+  /** Extra SP multiply factor for the SP on badge tooltip. */
+  singlePlayerFactor?: number;
 }): ReactElement {
+  const showSpBadge = Boolean(emphasize && singlePlayerFactor != null);
   return (
     <div
       className={`${classes.presetValue}${emphasize ? ` ${classes.presetValueSinglePlayer}` : ""}`}
@@ -250,11 +276,7 @@ export function PresetValue({
         <Text c="dimmed" size="xs">
           {label}
         </Text>
-        {emphasize && (
-          <Badge color="attention" variant="light" size="xs">
-            SP on
-          </Badge>
-        )}
+        {showSpBadge && singlePlayerFactor != null && <SinglePlayerOnBadge factor={singlePlayerFactor} size="xs" />}
       </Group>
       <Text fw={700} size="sm">
         {value}
@@ -289,10 +311,8 @@ export function ChangeRow({
           <Text fw={600} size="sm">
             {change.label}
           </Text>
-          {singlePlayerRate && (
-            <Badge color="attention" variant="light" size="sm">
-              SP on
-            </Badge>
+          {singlePlayerRate && change.singlePlayerFactor != null && (
+            <SinglePlayerOnBadge factor={change.singlePlayerFactor} size="sm" />
           )}
         </Group>
         <Text c="dimmed" size="xs">

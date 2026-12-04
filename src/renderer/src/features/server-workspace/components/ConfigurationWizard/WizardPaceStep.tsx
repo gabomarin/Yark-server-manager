@@ -4,6 +4,7 @@ import {
   formatConfiguredRateLabel,
   formatInGameApproxRateLabel,
   resolvePresentEffectiveRate,
+  singlePlayerFactorForSetting,
 } from "@shared/ini/effective-settings";
 import {
   PROGRESSION_PRESETS,
@@ -62,6 +63,7 @@ export function WizardPaceStep(props: Props): ReactElement {
             value={formatConfiguredRateLabel(draft.tamingRate)}
             hint={formatInGameApproxRateLabel(taming)}
             emphasize={spOn}
+            singlePlayerFactor={singlePlayerFactorForSetting("tamingRate")}
           />
           <PresetValue label="Resource respawn" value={`${draft.resourcesRespawnPeriodMultiplier}×`} />
         </SimpleGrid>

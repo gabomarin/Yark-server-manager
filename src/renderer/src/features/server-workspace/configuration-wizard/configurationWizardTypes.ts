@@ -129,6 +129,8 @@ export interface WizardChange {
   afterInGame?: string;
   /** True when this curated rate is affected by Single Player on either side. */
   singlePlayerRate?: boolean;
+  /** Extra SP multiply factor for tooltip (e.g. 2.5 for taming). */
+  singlePlayerFactor?: number;
 }
 
 /** Wizard number formatting — shared with the effective-settings engine. */
