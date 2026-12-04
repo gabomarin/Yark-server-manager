@@ -1,6 +1,10 @@
 import type { ReactElement } from "react";
 import { Badge, Group, Stack, Text } from "@mantine/core";
-import type { PreviewEffectsRateRow, PreviewEffectsSummary } from "@shared/ini/preview-effects";
+import {
+  previewEffectsRateChanged,
+  type PreviewEffectsRateRow,
+  type PreviewEffectsSummary,
+} from "@shared/ini/preview-effects";
 import { AppAlert } from "@ui/AppAlert/AppAlert";
 import { AppPanelModal } from "@ui/AppPanelModal/AppPanelModal";
 
@@ -79,9 +83,7 @@ function ComparisonBlock(props: { title: string; current: string; pending: strin
 }
 
 function RateComparisonRow(props: { current: PreviewEffectsRateRow; pending: PreviewEffectsRateRow }): ReactElement {
-  const changed =
-    props.current.configuredLabel !== props.pending.configuredLabel ||
-    props.current.inGameLabel !== props.pending.inGameLabel;
+  const changed = previewEffectsRateChanged(props.current, props.pending);
   return (
     <Stack
       gap={4}
