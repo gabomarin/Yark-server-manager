@@ -1,5 +1,6 @@
 import {
-  formatEffectiveRateLabel,
+  formatConfiguredRateLabel,
+  formatInGameApproxRateLabel,
   isEffectiveRateSettingId,
   resolvePresentEffectiveRate,
   type EffectiveRateSettingId,
@@ -141,15 +142,26 @@ export function wizardChanges(initial: ConfigurationWizardDraft, current: Config
     ) {
       continue;
     }
-    const singlePlayerRate = isEffectiveRateSettingId(field)
-      ? initial.singlePlayerSettings || current.singlePlayerSettings
-      : false;
+    const rateField = isEffectiveRateSettingId(field) ? field : null;
+    const singlePlayerRate = Boolean(rateField && (initial.singlePlayerSettings || current.singlePlayerSettings));
+    const beforeInGame =
+      rateField && typeof initial[field] === "number" && initial.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, initial[field] as number, true)) ??
+          undefined)
+        : undefined;
+    const afterInGame =
+      rateField && typeof current[field] === "number" && current.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, current[field] as number, true)) ??
+          undefined)
+        : undefined;
     changes.push({
       field,
       label: FIELD_LABELS[field],
       iniKey: FIELD_INI_KEYS[field] ?? FIELD_LABELS[field],
       before: formatFieldValue(field, initial[field], initial.singlePlayerSettings),
       after: formatFieldValue(field, current[field], current.singlePlayerSettings),
+      ...(beforeInGame ? { beforeInGame } : {}),
+      ...(afterInGame ? { afterInGame } : {}),
       ...(singlePlayerRate ? { singlePlayerRate: true } : {}),
     });
   }
@@ -258,15 +270,19 @@ function formatFieldValue(
   if (field === "maxWildDinoLevel") return `Level ${value}`;
   if (field === "structurePickupSeconds") return `${value} s`;
   if (isEffectiveRateSettingId(field) && typeof value === "number") {
-    return formatEffectiveRateField(field, value, singlePlayerSettings);
+    return formatConfiguredRateField(field, value, singlePlayerSettings);
   }
   return `${value}×`;
 }
 
-/** Pace/Breeding-style configured → effective when SP is on; interval wording when off. */
-function formatEffectiveRateField(field: EffectiveRateSettingId, value: number, singlePlayerSettings: boolean): string {
+/** Configured-only label for Review primary row (in-game approx lives on beforeInGame/afterInGame). */
+function formatConfiguredRateField(
+  field: EffectiveRateSettingId,
+  value: number,
+  singlePlayerSettings: boolean,
+): string {
   if (!singlePlayerSettings && (field === "matingIntervalMultiplier" || field === "cuddleIntervalMultiplier")) {
     return `${formatNumber(value)}× of base interval`;
   }
-  return formatEffectiveRateLabel(resolvePresentEffectiveRate(field, value, singlePlayerSettings));
+  return formatConfiguredRateLabel(value);
 }

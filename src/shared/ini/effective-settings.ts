@@ -127,16 +127,31 @@ export function formatEffectiveRateNumber(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
 }
 
+/** Configured multiplier as written to the INI (e.g. `10×`). */
+export function formatConfiguredRateLabel(value: number): string {
+  return `${formatEffectiveRateNumber(value)}×`;
+}
+
 /**
- * Operator-facing configured → effective label for Pace / Breeding rows.
- * When Single Player is off, shows only the configured multiplier.
+ * Approx in-game rate after Single Player transforms, or `null` when SP is off.
+ * Example: `≈350×`.
+ */
+export function formatInGameApproxRateLabel(resolution: EffectiveRateResolution): string | null {
+  if (resolution.transforms.length === 0) return null;
+  return `≈${formatEffectiveRateNumber(resolution.effectiveValue)}×`;
+}
+
+/**
+ * Compact configured → effective string (tests / single-line contexts).
+ * Prefer split configured + in-game labels in Review so change rows do not chain arrows.
  */
 export function formatEffectiveRateLabel(resolution: EffectiveRateResolution): string {
   const configuredDisplay =
     resolution.configured.kind === "present" ? resolution.configured.value : resolution.baseValue;
-  const configuredText = `${formatEffectiveRateNumber(configuredDisplay)}×`;
-  if (resolution.transforms.length === 0) return configuredText;
-  return `${configuredText} → ${formatEffectiveRateNumber(resolution.effectiveValue)}×`;
+  const configuredText = formatConfiguredRateLabel(configuredDisplay);
+  const inGame = formatInGameApproxRateLabel(resolution);
+  if (!inGame) return configuredText;
+  return `${configuredText} → ${inGame}`;
 }
 
 /** Convenience for present draft numbers (wizard always holds a number in memory). */

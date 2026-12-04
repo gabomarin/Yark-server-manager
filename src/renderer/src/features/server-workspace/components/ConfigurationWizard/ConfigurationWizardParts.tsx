@@ -228,15 +228,42 @@ export function PresetSelector({
   );
 }
 
-export function PresetValue({ label, value }: { label: string; value: string }): ReactElement {
+export function PresetValue({
+  label,
+  value,
+  hint,
+  emphasize,
+}: {
+  label: string;
+  value: string;
+  /** Secondary line, e.g. approx in-game rate with SP on. */
+  hint?: string | null;
+  /** Highlight rates ARK multiplies again when Single Player is on. */
+  emphasize?: boolean;
+}): ReactElement {
   return (
-    <div className={classes.presetValue}>
-      <Text c="dimmed" size="xs">
-        {label}
-      </Text>
+    <div
+      className={`${classes.presetValue}${emphasize ? ` ${classes.presetValueSinglePlayer}` : ""}`}
+      data-single-player-rate={emphasize ? "true" : undefined}
+    >
+      <Group gap={4} wrap="wrap">
+        <Text c="dimmed" size="xs">
+          {label}
+        </Text>
+        {emphasize && (
+          <Badge color="attention" variant="light" size="xs">
+            SP on
+          </Badge>
+        )}
+      </Group>
       <Text fw={700} size="sm">
         {value}
       </Text>
+      {hint ? (
+        <Text c="dimmed" size="xs">
+          {hint} in-game
+        </Text>
+      ) : null}
     </div>
   );
 }
@@ -247,6 +274,7 @@ export function ChangeRow({
   change: WizardChange | ReturnType<typeof wizardChanges>[number];
 }): ReactElement {
   const singlePlayerRate = Boolean(change.singlePlayerRate);
+  const showInGame = Boolean(change.beforeInGame || change.afterInGame);
   return (
     <Group
       className={`${classes.changeRow}${singlePlayerRate ? ` ${classes.changeRowSinglePlayer}` : ""}`}
@@ -271,15 +299,22 @@ export function ChangeRow({
           {change.iniKey}
         </Text>
       </Stack>
-      <Group gap="xs" wrap="nowrap">
-        <Text c="dimmed" size="sm">
-          {change.before}
-        </Text>
-        <ArrowRight size={14} />
-        <Text size="sm" fw={600}>
-          {change.after}
-        </Text>
-      </Group>
+      <Stack gap={2} align="flex-end">
+        <Group gap="xs" wrap="nowrap">
+          <Text c="dimmed" size="sm">
+            {change.before}
+          </Text>
+          <ArrowRight size={14} />
+          <Text size="sm" fw={600}>
+            {change.after}
+          </Text>
+        </Group>
+        {showInGame && (
+          <Text c="dimmed" size="xs">
+            In-game {change.beforeInGame ?? "—"} → {change.afterInGame ?? "—"}
+          </Text>
+        )}
+      </Stack>
     </Group>
   );
 }

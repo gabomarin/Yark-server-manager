@@ -53,10 +53,10 @@ export function WizardReviewStep(props: Props): ReactElement {
         <>
           {singlePlayerSettings && (
             <AppAlert color="attention" title="Single-player settings stay on" mb="md">
-              ARK multiplies taming and breeding rates on top of the configured values below (rows marked SP on show
-              configured → effective). It also softens XP and engram progression, boosts tamed health and melee, speeds
-              crop growth, and forces a few comfort toggles such as unlimited respecs. Only the configured INI values
-              are written; the game applies the rest at runtime.
+              Rows marked SP on list the INI value you write, then a second line for the approx in-game rate after ARK
+              multiplies again. Single Player also softens XP and engram progression, boosts tamed health and melee,
+              speeds crop growth, and forces a few comfort toggles such as unlimited respecs. Only the configured INI
+              values are written; the game applies the rest at runtime.
             </AppAlert>
           )}
           {changes.length === 0 ? (

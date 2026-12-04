@@ -1,11 +1,16 @@
 import type { ReactElement } from "react";
 import { SimpleGrid, Text } from "@mantine/core";
-import { formatEffectiveRateLabel, resolvePresentEffectiveRate } from "@shared/ini/effective-settings";
+import {
+  formatConfiguredRateLabel,
+  formatInGameApproxRateLabel,
+  resolvePresentEffectiveRate,
+} from "@shared/ini/effective-settings";
 import {
   PROGRESSION_PRESETS,
   type ConfigurationWizardDraft,
   type ProgressionPresetId,
 } from "../../configuration-wizard/configurationWizardModel";
+import { AppAlert } from "@ui/AppAlert/AppAlert";
 import { PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
 import { WizardDifficultyControl, type DifficultyChoice } from "./WizardDifficultyControl";
 
@@ -27,12 +32,20 @@ export function WizardPaceStep(props: Props): ReactElement {
     onDifficultyChoiceChange,
     onCustomLevelChange,
   } = props;
+  const spOn = draft.singlePlayerSettings;
+  const taming = resolvePresentEffectiveRate("tamingRate", draft.tamingRate, spOn);
 
   return (
     <WizardStep
       title="Set the progression pace"
       description="Choose how progression should feel. Exact rates stay visible before you apply."
     >
+      {spOn && (
+        <AppAlert color="attention" title="Single-player settings are on" mb="md">
+          Highlighted rates show the value written to the INI and the approx in-game rate after ARK multiplies again.
+          Experience cannot be shown as a single multiplier while Single Player is on.
+        </AppAlert>
+      )}
       <PresetSelector
         value={progressionPreset}
         onChange={onProgressionPresetChange}
@@ -46,9 +59,9 @@ export function WizardPaceStep(props: Props): ReactElement {
           <PresetValue label="Harvesting" value={`${draft.harvestRate}×`} />
           <PresetValue
             label="Taming"
-            value={formatEffectiveRateLabel(
-              resolvePresentEffectiveRate("tamingRate", draft.tamingRate, draft.singlePlayerSettings),
-            )}
+            value={formatConfiguredRateLabel(draft.tamingRate)}
+            hint={formatInGameApproxRateLabel(taming)}
+            emphasize={spOn}
           />
           <PresetValue label="Resource respawn" value={`${draft.resourcesRespawnPeriodMultiplier}×`} />
         </SimpleGrid>
@@ -56,12 +69,6 @@ export function WizardPaceStep(props: Props): ReactElement {
       <Text c="dimmed" size="xs">
         For resource respawn, a lower value means nodes come back sooner.
       </Text>
-      {draft.singlePlayerSettings && (
-        <Text c="yellow.3" size="xs">
-          Single-player mode also reduces XP requirements, so the final XP effect cannot be expressed as a single
-          multiplier.
-        </Text>
-      )}
       <WizardDifficultyControl
         choice={difficultyChoice}
         draft={draft}

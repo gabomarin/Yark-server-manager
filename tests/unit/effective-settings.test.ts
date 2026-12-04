@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   EFFECTIVE_RATE_PREVIEW_FALLBACK,
   SINGLE_PLAYER_RATE_FACTORS,
+  formatConfiguredRateLabel,
   formatEffectiveRateLabel,
+  formatInGameApproxRateLabel,
   isEffectiveRateSettingId,
   resolveEffectiveRate,
   resolvePresentEffectiveRate,
@@ -50,9 +52,11 @@ describe("effective-settings engine (PINI-006 / #726)", () => {
     }
   });
 
-  it("matches the historical wizard taming label (configured → effective)", () => {
+  it("formats configured and in-game labels without chaining for Review", () => {
     const result = resolvePresentEffectiveRate("tamingRate", 1, true);
-    expect(formatEffectiveRateLabel(result)).toBe("1× → 2.5×");
+    expect(formatConfiguredRateLabel(1)).toBe("1×");
+    expect(formatInGameApproxRateLabel(result)).toBe("≈2.5×");
+    expect(formatEffectiveRateLabel(result)).toBe("1× → ≈2.5×");
   });
 
   it("keeps absence distinct and never invents a pending write from preview fallback", () => {

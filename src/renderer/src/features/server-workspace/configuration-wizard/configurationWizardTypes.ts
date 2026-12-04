@@ -118,12 +118,16 @@ export interface WizardChange {
   label: string;
   /** Real GameUserSettings / Game.ini key name for operators. */
   iniKey: string;
+  /** Configured value written to the INI (not the in-game SP product). */
   before: string;
   after: string;
   /**
-   * True when before and/or after include a Single Player effective preview
-   * (`configured× → effective×`) for a curated rate.
+   * Approx in-game rate with Single Player on (e.g. `≈50×`), when that side
+   * had SP enabled. Shown on a second line so Review does not chain arrows.
    */
+  beforeInGame?: string;
+  afterInGame?: string;
+  /** True when this curated rate is affected by Single Player on either side. */
   singlePlayerRate?: boolean;
 }
 

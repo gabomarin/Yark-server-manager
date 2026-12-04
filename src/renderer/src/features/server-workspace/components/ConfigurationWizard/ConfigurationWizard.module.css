@@ -184,6 +184,11 @@
   background: color-mix(in srgb, var(--app-color-panel) 78%, transparent);
 }
 
+.presetValueSinglePlayer {
+  border-color: color-mix(in srgb, var(--app-color-attention) 45%, var(--app-color-border-subtle));
+  background: color-mix(in srgb, var(--app-color-attention) 10%, var(--app-color-panel));
+}
+
 .difficultySummary {
   display: grid;
   gap: var(--app-space-sm);

@@ -11,7 +11,7 @@ How to bump versions and cut releases: see [docs/versioning.md](docs/versioning.
 
 ### Added
 
-- Shared **effective settings** engine for Single Player rate previews (configured → effective); the Configuration assistant Pace, Breeding, and Review steps use it so factors stay in one place. Review marks SP-affected rates and notes other Single Player runtime effects (#726).
+- Shared **effective settings** engine for Single Player rate previews; the Configuration assistant Pace, Breeding, and Review steps show the INI value and a separate approx in-game rate when SP is on, highlight those rates, and note other Single Player runtime effects (#726).
 
 ### Changed
 

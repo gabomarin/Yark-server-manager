@@ -243,19 +243,23 @@ describe("configuration wizard model", () => {
     expect(changes.some((change) => change.label === "Game mode")).toBe(true);
   });
 
-  it("shows configured → effective rates in the review summary when Single Player is on", () => {
+  it("shows configured rates plus separate in-game approx when Single Player is on", () => {
     const initial = { ...draftFromIniPayload(payload), singlePlayerSettings: true, tamingRate: 1 };
     const next = { ...initial, tamingRate: 2, eggHatchRate: 2 };
     const changes = wizardChanges(initial, next);
 
     const taming = changes.find((change) => change.field === "tamingRate");
-    expect(taming?.before).toBe("1× → 2.5×");
-    expect(taming?.after).toBe("2× → 5×");
+    expect(taming?.before).toBe("1×");
+    expect(taming?.after).toBe("2×");
+    expect(taming?.beforeInGame).toBe("≈2.5×");
+    expect(taming?.afterInGame).toBe("≈5×");
     expect(taming?.singlePlayerRate).toBe(true);
 
     const hatch = changes.find((change) => change.field === "eggHatchRate");
-    expect(hatch?.before).toBe("1× → 9×");
-    expect(hatch?.after).toBe("2× → 18×");
+    expect(hatch?.before).toBe("1×");
+    expect(hatch?.after).toBe("2×");
+    expect(hatch?.beforeInGame).toBe("≈9×");
+    expect(hatch?.afterInGame).toBe("≈18×");
     expect(hatch?.singlePlayerRate).toBe(true);
   });
 
@@ -267,6 +271,8 @@ describe("configuration wizard model", () => {
 
     expect(taming?.before).toBe("1×");
     expect(taming?.after).toBe("3×");
+    expect(taming?.beforeInGame).toBeUndefined();
+    expect(taming?.afterInGame).toBeUndefined();
     expect(taming?.singlePlayerRate).toBeUndefined();
   });
 

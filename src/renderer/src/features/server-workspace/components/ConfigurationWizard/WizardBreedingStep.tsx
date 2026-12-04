@@ -1,11 +1,16 @@
 import type { ReactElement } from "react";
 import { SimpleGrid, Text } from "@mantine/core";
-import { formatEffectiveRateLabel, resolvePresentEffectiveRate } from "@shared/ini/effective-settings";
+import {
+  formatConfiguredRateLabel,
+  formatInGameApproxRateLabel,
+  resolvePresentEffectiveRate,
+} from "@shared/ini/effective-settings";
 import {
   BREEDING_PRESETS,
   type BreedingPresetId,
   type ConfigurationWizardDraft,
 } from "../../configuration-wizard/configurationWizardModel";
+import { AppAlert } from "@ui/AppAlert/AppAlert";
 import { PresetSelector, PresetValue, WizardStep } from "./ConfigurationWizardParts";
 
 interface Props {
@@ -16,12 +21,23 @@ interface Props {
 
 export function WizardBreedingStep(props: Props): ReactElement {
   const { draft, breedingPreset, onBreedingPresetChange } = props;
+  const spOn = draft.singlePlayerSettings;
+  const hatch = resolvePresentEffectiveRate("eggHatchRate", draft.eggHatchRate, spOn);
+  const mature = resolvePresentEffectiveRate("maturationRate", draft.maturationRate, spOn);
+  const matingWait = resolvePresentEffectiveRate("matingIntervalMultiplier", draft.matingIntervalMultiplier, spOn);
+  const cuddle = resolvePresentEffectiveRate("cuddleIntervalMultiplier", draft.cuddleIntervalMultiplier, spOn);
 
   return (
     <WizardStep
       title="Tune breeding"
       description="Pick an intensity; the wizard coordinates hatching, growth, mating, and care."
     >
+      {spOn && (
+        <AppAlert color="attention" title="Single-player settings are on" mb="md">
+          Highlighted rates show the INI value and the approx in-game rate after ARK multiplies again. Mating speed,
+          imprint amount, and cuddle grace are not part of that Single Player multiply set.
+        </AppAlert>
+      )}
       <PresetSelector
         value={breedingPreset}
         onChange={onBreedingPresetChange}
@@ -33,36 +49,36 @@ export function WizardBreedingStep(props: Props): ReactElement {
         <SimpleGrid cols={{ base: 1, xs: 2, sm: 4 }} spacing="xs">
           <PresetValue
             label="Hatching"
-            value={formatEffectiveRateLabel(
-              resolvePresentEffectiveRate("eggHatchRate", draft.eggHatchRate, draft.singlePlayerSettings),
-            )}
+            value={formatConfiguredRateLabel(draft.eggHatchRate)}
+            hint={formatInGameApproxRateLabel(hatch)}
+            emphasize={spOn}
           />
           <PresetValue
             label="Maturation"
-            value={formatEffectiveRateLabel(
-              resolvePresentEffectiveRate("maturationRate", draft.maturationRate, draft.singlePlayerSettings),
-            )}
+            value={formatConfiguredRateLabel(draft.maturationRate)}
+            hint={formatInGameApproxRateLabel(mature)}
+            emphasize={spOn}
           />
           <PresetValue
             label="Mating wait"
-            value={formatEffectiveRateLabel(
-              resolvePresentEffectiveRate(
-                "matingIntervalMultiplier",
-                draft.matingIntervalMultiplier,
-                draft.singlePlayerSettings,
-              ),
-            )}
+            value={
+              spOn
+                ? formatConfiguredRateLabel(draft.matingIntervalMultiplier)
+                : `${draft.matingIntervalMultiplier}× of base interval`
+            }
+            hint={formatInGameApproxRateLabel(matingWait)}
+            emphasize={spOn}
           />
           <PresetValue label="Mating speed" value={`${draft.matingSpeedMultiplier}×`} />
           <PresetValue
             label="Cuddle interval"
-            value={formatEffectiveRateLabel(
-              resolvePresentEffectiveRate(
-                "cuddleIntervalMultiplier",
-                draft.cuddleIntervalMultiplier,
-                draft.singlePlayerSettings,
-              ),
-            )}
+            value={
+              spOn
+                ? formatConfiguredRateLabel(draft.cuddleIntervalMultiplier)
+                : `${draft.cuddleIntervalMultiplier}× of base interval`
+            }
+            hint={formatInGameApproxRateLabel(cuddle)}
+            emphasize={spOn}
           />
           <PresetValue label="Imprint amount" value={`${draft.babyImprintAmountMultiplier}×`} />
           <PresetValue label="Cuddle grace" value={`${draft.babyCuddleGracePeriodMultiplier}×`} />
