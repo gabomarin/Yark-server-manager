@@ -11,7 +11,7 @@ How to bump versions and cut releases: see [docs/versioning.md](docs/versioning.
 
 ### Added
 
-- **INI Files → Preview effects** (when Single Player is on) shows difficulty and curated rates before Save; Pending only appears for values that differ from saved (shared effective-settings engine; creature timings still later) (#728).
+- **INI Files → How rates feel** (when single-player settings are on) shows difficulty and taming/breeding rates before Save; your draft appears only for values that differ from saved (#728).
 - Shared **effective settings** engine for Single Player rate previews; the Configuration assistant Pace, Breeding, and Review steps show the INI value and a separate approx in-game rate when SP is on (including when only the SP toggle changes), highlight those rates, and note other Single Player runtime effects (#726).
 
 ### Changed

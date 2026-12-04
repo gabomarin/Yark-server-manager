@@ -42,7 +42,7 @@ describe("ConfigurationEditorHeader", () => {
     }
   });
 
-  it("shows Preview effects when a handler is provided", () => {
+  it("shows How rates feel when a handler is provided", () => {
     const onPreviewEffects = vi.fn();
     render(
       <AppProviders>
@@ -60,7 +60,7 @@ describe("ConfigurationEditorHeader", () => {
       </AppProviders>,
     );
 
-    const buttons = screen.getAllByRole("button", { name: "Preview effects", hidden: true });
+    const buttons = screen.getAllByRole("button", { name: "How rates feel", hidden: true });
     expect(buttons.length).toBeGreaterThan(0);
     buttons[0]?.click();
     expect(onPreviewEffects).toHaveBeenCalledTimes(1);

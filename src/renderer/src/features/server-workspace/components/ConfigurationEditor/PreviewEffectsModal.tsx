@@ -18,16 +18,16 @@ export function PreviewEffectsModal(props: Props): ReactElement {
   const { opened, onClose, summary } = props;
 
   return (
-    <AppPanelModal opened={opened} onClose={onClose} title="Preview effects" size="lg">
+    <AppPanelModal opened={opened} onClose={onClose} title="How rates feel in game" size="lg">
       {summary === null ? (
         <Text size="sm" c="dimmed">
-          Load the INI files to preview difficulty and Single Player rates.
+          Open these INI files first to see how single-player rates play.
         </Text>
       ) : (
         <Stack gap="md" data-preview-effects-modal>
-          <AppAlert color="fossil" title="Single-player effects">
-            Shows how difficulty and curated rates feel with single-player settings on. Pending appears only when that
-            value differs from what is saved. Creature-specific hatch and mature times are not included yet.
+          <AppAlert color="fossil" title="Single-player boosts are on">
+            ARK multiplies these rates again while you play. When a value differs from what is saved, you see both the
+            saved rate and your draft. Hatch and grow times for a specific dino are not listed here yet.
           </AppAlert>
           <ComparisonBlock
             title="Difficulty"
@@ -43,7 +43,7 @@ export function PreviewEffectsModal(props: Props): ReactElement {
           />
           <Stack gap="xs">
             <Text fw={600} size="sm">
-              Rates
+              Taming and breeding
             </Text>
             {summary.current.rates.map((currentRate, index) => {
               const pendingRate = summary.pending.rates[index];
@@ -66,14 +66,14 @@ function ComparisonBlock(props: { title: string; current: string; pending: strin
         </Text>
         {props.changed && (
           <Badge size="xs" color="attention" variant="light">
-            Changed
+            Edited
           </Badge>
         )}
       </Group>
       {props.changed ? (
         <Group justify="space-between" gap="md" wrap="wrap">
-          <SideValue label="Current" value={props.current} />
-          <SideValue label="Pending" value={props.pending} emphasize />
+          <SideValue label="Saved" value={props.current} />
+          <SideValue label="Your draft" value={props.pending} emphasize />
         </Group>
       ) : (
         <Text size="sm">{props.current}</Text>
@@ -108,14 +108,14 @@ function RateComparisonRow(props: { current: PreviewEffectsRateRow; pending: Pre
         </Group>
         {changed && (
           <Badge size="xs" color="attention" variant="light">
-            Changed
+            Edited
           </Badge>
         )}
       </Group>
       {changed ? (
         <Group justify="space-between" gap="md" wrap="wrap" align="flex-start">
-          <RateSide label="Current" row={props.current} />
-          <RateSide label="Pending" row={props.pending} emphasize />
+          <RateSide label="Saved" row={props.current} />
+          <RateSide label="Your draft" row={props.pending} emphasize />
         </Group>
       ) : (
         <RateSide row={props.current} />
