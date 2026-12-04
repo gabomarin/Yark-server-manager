@@ -91,4 +91,21 @@ describe("effective-settings engine (PINI-006 / #726)", () => {
     expect(result.transforms).toEqual([]);
     expect(result.pendingWriteValue).toBeNull();
   });
+
+  it("rejects non-positive or non-finite configured values for preview math and pending writes", () => {
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = resolveEffectiveRate({
+        settingId: "tamingRate",
+        configured: { kind: "present", value: bad },
+        singlePlayerSettings: true,
+      });
+
+      expect(result.configured).toEqual({ kind: "present", value: bad });
+      expect(result.baseSource).toBe("previewFallback");
+      expect(result.baseValue).toBe(EFFECTIVE_RATE_PREVIEW_FALLBACK);
+      expect(result.effectiveValue).toBe(SINGLE_PLAYER_RATE_FACTORS.tamingRate);
+      expect(result.pendingWriteValue).toBeNull();
+      expect(result.diagnostics.some((d) => d.code === "invalid_configured")).toBe(true);
+    }
+  });
 });

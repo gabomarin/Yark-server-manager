@@ -53,7 +53,8 @@ export interface EffectiveRateResolution {
   readonly diagnostics: readonly EffectiveDiagnostic[];
   /**
    * Value the editor may write if the operator commits this setting.
-   * Always `null` when configured was absent — preview fallbacks do not write.
+   * Always `null` when configured was absent or not a positive finite
+   * multiplier — preview fallbacks do not write.
    */
   readonly pendingWriteValue: number | null;
 }
@@ -75,6 +76,10 @@ export const EFFECTIVE_RATE_PREVIEW_FALLBACK = 1;
 
 const SP_TRANSFORM_LABEL = "Single Player settings multiply";
 
+function isValidConfiguredMultiplier(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
+
 export function isEffectiveRateSettingId(value: string): value is EffectiveRateSettingId {
   return Object.prototype.hasOwnProperty.call(SINGLE_PLAYER_RATE_FACTORS, value);
 }
@@ -87,8 +92,10 @@ export function resolveEffectiveRate(input: ResolveEffectiveRateInput): Effectiv
   const { settingId, configured, singlePlayerSettings } = input;
   const factor = SINGLE_PLAYER_RATE_FACTORS[settingId];
 
-  const baseValue = configured.kind === "present" ? configured.value : EFFECTIVE_RATE_PREVIEW_FALLBACK;
-  const baseSource: EffectiveBaseSource = configured.kind === "present" ? "configured" : "previewFallback";
+  const configuredValue = configured.kind === "present" ? configured.value : null;
+  const validConfigured = configuredValue !== null && isValidConfiguredMultiplier(configuredValue);
+  const baseValue = validConfigured ? configuredValue : EFFECTIVE_RATE_PREVIEW_FALLBACK;
+  const baseSource: EffectiveBaseSource = validConfigured ? "configured" : "previewFallback";
 
   const transforms: EffectiveTransform[] = [];
   if (singlePlayerSettings) {
@@ -102,10 +109,15 @@ export function resolveEffectiveRate(input: ResolveEffectiveRateInput): Effectiv
   const effectiveValue = transforms.reduce((value, transform) => value * transform.factor, baseValue);
 
   const diagnostics: EffectiveDiagnostic[] = [];
-  if (baseSource === "previewFallback") {
+  if (configured.kind === "absent") {
     diagnostics.push({
       code: "preview_fallback",
       message: `Key is absent; preview uses ASA fallback ${EFFECTIVE_RATE_PREVIEW_FALLBACK}× and does not invent a pending write.`,
+    });
+  } else if (!validConfigured) {
+    diagnostics.push({
+      code: "invalid_configured",
+      message: `Configured value is not a positive finite multiplier; preview uses ASA fallback ${EFFECTIVE_RATE_PREVIEW_FALLBACK}× and does not invent a pending write.`,
     });
   }
 
@@ -118,7 +130,7 @@ export function resolveEffectiveRate(input: ResolveEffectiveRateInput): Effectiv
     effectiveValue,
     confidence: "verified",
     diagnostics,
-    pendingWriteValue: configured.kind === "present" ? configured.value : null,
+    pendingWriteValue: validConfigured ? configuredValue : null,
   };
 }
 
