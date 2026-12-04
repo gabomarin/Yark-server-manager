@@ -15,22 +15,23 @@ export type EffectiveRateSettingId =
   "tamingRate" | "eggHatchRate" | "maturationRate" | "matingIntervalMultiplier" | "cuddleIntervalMultiplier";
 
 /** How the configured value appears in the INI / draft. */
-export type EffectiveConfiguredPresence =
-  { readonly kind: "absent" } | { readonly kind: "present"; readonly value: number };
+type EffectiveConfiguredPresence =
+  | { readonly kind: "absent" }
+  | { readonly kind: "present"; readonly value: number };
 
-export type EffectiveBaseSource = "configured" | "previewFallback";
+type EffectiveBaseSource = "configured" | "previewFallback";
 
-export type EffectiveTransformId = "singlePlayerMultiply";
+type EffectiveTransformId = "singlePlayerMultiply";
 
-export interface EffectiveTransform {
+interface EffectiveTransform {
   readonly id: EffectiveTransformId;
   readonly label: string;
   readonly factor: number;
 }
 
-export type EffectiveConfidence = "verified" | "partial" | "unavailable";
+type EffectiveConfidence = "verified" | "partial" | "unavailable";
 
-export interface EffectiveDiagnostic {
+interface EffectiveDiagnostic {
   readonly code: string;
   readonly message: string;
 }
