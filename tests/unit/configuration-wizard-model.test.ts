@@ -278,6 +278,25 @@ describe("configuration wizard model", () => {
     expect(taming?.singlePlayerRate).toBeUndefined();
   });
 
+  it("surfaces SP-affected rate rows when only the Single Player toggle changes", () => {
+    const initial = { ...draftFromIniPayload(payload), tamingRate: 2 };
+    const next = { ...initial, singlePlayerSettings: true };
+    const changes = wizardChanges(initial, next);
+
+    expect(changes.some((change) => change.field === "singlePlayerSettings")).toBe(true);
+    const taming = changes.find((change) => change.field === "tamingRate");
+    expect(taming?.before).toBe("2×");
+    expect(taming?.after).toBe("2×");
+    expect(taming?.beforeInGame).toBeUndefined();
+    expect(taming?.afterInGame).toBe("≈5×");
+    expect(taming?.singlePlayerRate).toBe(true);
+    expect(taming?.singlePlayerFactor).toBe(2.5);
+
+    const hatch = changes.find((change) => change.field === "eggHatchRate");
+    expect(hatch?.afterInGame).toMatch(/^≈/);
+    expect(hatch?.singlePlayerRate).toBe(true);
+  });
+
   it("applies world settings from experience profiles without MaxPlayers", () => {
     const initial = draftFromIniPayload(payload);
     const next = applyExperienceProfile(initial, "friends");

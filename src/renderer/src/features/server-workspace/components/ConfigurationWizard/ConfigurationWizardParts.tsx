@@ -302,11 +302,11 @@ export function ChangeRow({
       className={`${classes.changeRow}${singlePlayerRate ? ` ${classes.changeRowSinglePlayer}` : ""}`}
       justify="space-between"
       align="flex-start"
-      wrap="nowrap"
+      wrap="wrap"
       gap="lg"
       data-single-player-rate={singlePlayerRate ? "true" : undefined}
     >
-      <Stack gap={2} style={{ minWidth: 0 }}>
+      <Stack gap={2} style={{ minWidth: 0, flex: "1 1 12rem" }}>
         <Group gap="xs" wrap="wrap">
           <Text fw={600} size="sm">
             {change.label}
@@ -319,8 +319,8 @@ export function ChangeRow({
           {change.iniKey}
         </Text>
       </Stack>
-      <Stack gap={2} align="flex-end">
-        <Group gap="xs" wrap="nowrap">
+      <Stack gap={2} align="flex-end" style={{ minWidth: 0, flex: "1 1 8rem" }}>
+        <Group gap="xs" wrap="wrap" justify="flex-end">
           <Text c="dimmed" size="sm">
             {change.before}
           </Text>
@@ -330,7 +330,7 @@ export function ChangeRow({
           </Text>
         </Group>
         {inGameLine && (
-          <Text c="dimmed" size="xs">
+          <Text c="dimmed" size="xs" style={{ textAlign: "right", overflowWrap: "anywhere" }}>
             {inGameLine}
           </Text>
         )}

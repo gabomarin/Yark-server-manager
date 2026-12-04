@@ -1,4 +1,6 @@
 import {
+  type EffectiveRateSettingId,
+  SINGLE_PLAYER_RATE_FACTORS,
   formatConfiguredRateLabel,
   formatInGameApproxRateLabel,
   isEffectiveRateSettingId,
@@ -166,6 +168,33 @@ export function wizardChanges(initial: ConfigurationWizardDraft, current: Config
         ? { singlePlayerRate: true, singlePlayerFactor: singlePlayerFactorForSetting(rateField) }
         : {}),
     });
+  }
+
+  // Toggle-only SP: configured rates are unchanged, but in-game feel flips — surface those rows.
+  if (initial.singlePlayerSettings !== current.singlePlayerSettings) {
+    const changedFields = new Set(changes.map((change) => change.field));
+    for (const rateField of Object.keys(SINGLE_PLAYER_RATE_FACTORS) as EffectiveRateSettingId[]) {
+      if (changedFields.has(rateField)) continue;
+      const value = current[rateField];
+      if (typeof value !== "number") continue;
+      const beforeInGame = initial.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, value, true)) ?? undefined)
+        : undefined;
+      const afterInGame = current.singlePlayerSettings
+        ? (formatInGameApproxRateLabel(resolvePresentEffectiveRate(rateField, value, true)) ?? undefined)
+        : undefined;
+      changes.push({
+        field: rateField,
+        label: FIELD_LABELS[rateField],
+        iniKey: FIELD_INI_KEYS[rateField] ?? FIELD_LABELS[rateField],
+        before: formatConfiguredRateLabel(value),
+        after: formatConfiguredRateLabel(value),
+        ...(beforeInGame ? { beforeInGame } : {}),
+        ...(afterInGame ? { afterInGame } : {}),
+        singlePlayerRate: true,
+        singlePlayerFactor: singlePlayerFactorForSetting(rateField),
+      });
+    }
   }
 
   if (

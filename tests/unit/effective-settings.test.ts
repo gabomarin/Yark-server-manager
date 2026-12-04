@@ -106,6 +106,17 @@ describe("effective-settings engine (PINI-006 / #726)", () => {
       expect(result.effectiveValue).toBe(SINGLE_PLAYER_RATE_FACTORS.tamingRate);
       expect(result.pendingWriteValue).toBeNull();
       expect(result.diagnostics.some((d) => d.code === "invalid_configured")).toBe(true);
+      expect(formatEffectiveRateLabel(result)).toBe("1× → ≈2.5×");
     }
+  });
+
+  it("omits in-game approx when the effective product overflows", () => {
+    const result = resolvePresentEffectiveRate("maturationRate", Number.MAX_VALUE, true);
+
+    expect(Number.isFinite(result.effectiveValue)).toBe(false);
+    expect(result.confidence).toBe("unavailable");
+    expect(result.diagnostics.some((d) => d.code === "effective_overflow")).toBe(true);
+    expect(formatInGameApproxRateLabel(result)).toBeNull();
+    expect(formatEffectiveRateLabel(result)).toBe(formatConfiguredRateLabel(Number.MAX_VALUE));
   });
 });

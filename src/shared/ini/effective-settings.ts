@@ -120,6 +120,12 @@ export function resolveEffectiveRate(input: ResolveEffectiveRateInput): Effectiv
       message: `Configured value is not a positive finite multiplier; preview uses ASA fallback ${EFFECTIVE_RATE_PREVIEW_FALLBACK}× and does not invent a pending write.`,
     });
   }
+  if (!Number.isFinite(effectiveValue)) {
+    diagnostics.push({
+      code: "effective_overflow",
+      message: "Effective rate overflowed to a non-finite value; in-game preview is unavailable.",
+    });
+  }
 
   return {
     settingId,
@@ -128,7 +134,7 @@ export function resolveEffectiveRate(input: ResolveEffectiveRateInput): Effectiv
     baseSource,
     transforms,
     effectiveValue,
-    confidence: "verified",
+    confidence: Number.isFinite(effectiveValue) ? "verified" : "unavailable",
     diagnostics,
     pendingWriteValue: validConfigured ? configuredValue : null,
   };
@@ -170,17 +176,17 @@ export function singlePlayerFactorForSetting(settingId: EffectiveRateSettingId):
  */
 export function formatInGameApproxRateLabel(resolution: EffectiveRateResolution): string | null {
   if (resolution.transforms.length === 0) return null;
+  if (!Number.isFinite(resolution.effectiveValue)) return null;
   return `≈${formatEffectiveRateNumber(resolution.effectiveValue)}×`;
 }
 
 /**
  * Compact configured → effective string (tests / single-line contexts).
  * Prefer split configured + in-game labels in Review so change rows do not chain arrows.
+ * Uses `baseValue` so invalid/absent configured values show the ASA preview fallback.
  */
 export function formatEffectiveRateLabel(resolution: EffectiveRateResolution): string {
-  const configuredDisplay =
-    resolution.configured.kind === "present" ? resolution.configured.value : resolution.baseValue;
-  const configuredText = formatConfiguredRateLabel(configuredDisplay);
+  const configuredText = formatConfiguredRateLabel(resolution.baseValue);
   const inGame = formatInGameApproxRateLabel(resolution);
   if (!inGame) return configuredText;
   return `${configuredText} → ${inGame}`;
