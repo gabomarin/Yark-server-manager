@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ASA_API_PLUGIN_RELOAD_GAP_MS,
   asaApiPluginLiveRconCommands,
+  interpretAsaApiPluginLiveRconReply,
   type AsaApiPluginLiveAction,
 } from "@shared/asa-api/asa-api-plugin-rcon";
 import type {
@@ -12,6 +13,7 @@ import type {
   ServerRuntimeInfo,
 } from "@shared/types";
 import { showOperatorError, showOperatorToast } from "@ui/operatorToast";
+import type { SendRconResult } from "../../serverWorkspaceTypes";
 import {
   asaApiPluginIsLiveLoaded,
   asaApiPluginLiveActionLabel,
@@ -25,7 +27,7 @@ export function useServerAsaApiPanel(
   onServerUpdated: () => void,
   options: {
     runtime: ServerRuntimeInfo | null;
-    onSendRcon: (serverId: string, command: string) => Promise<boolean>;
+    onSendRcon: (serverId: string, command: string) => Promise<SendRconResult>;
   },
 ): {
   status: AsaApiStatus | null;
@@ -193,6 +195,7 @@ export function useServerAsaApiPanel(
     }
     setLiveBusy({ pluginName: plugin.name, action });
     setError(null);
+    let lastOkMessage: string | null = null;
     let ok = true;
     for (let index = 0; index < commands.length; index += 1) {
       if (index > 0) {
@@ -200,8 +203,19 @@ export function useServerAsaApiPanel(
           setTimeout(resolve, ASA_API_PLUGIN_RELOAD_GAP_MS);
         });
       }
-      ok = await onSendRcon(server.id, commands[index]!);
-      if (!ok) break;
+      const command = commands[index]!;
+      const sent = await onSendRcon(server.id, command);
+      if (!sent.ok) {
+        ok = false;
+        break;
+      }
+      const interpreted = interpretAsaApiPluginLiveRconReply(command, sent.response);
+      if (!interpreted.ok) {
+        ok = false;
+        showOperatorError(interpreted.message, "Ark Server API");
+        break;
+      }
+      lastOkMessage = interpreted.message;
     }
     setLiveBusy(null);
     if (!ok) return;
@@ -217,7 +231,7 @@ export function useServerAsaApiPanel(
     const label = asaApiPluginLiveActionLabel(action);
     showOperatorToast({
       title: "Ark Server API",
-      message: `${label} sent for ${plugin.name} (does not change On for next Start).`,
+      message: `${label} confirmed for ${plugin.name}${lastOkMessage ? ` — ${lastOkMessage}` : ""}.`,
     });
   };
 

@@ -90,13 +90,14 @@ Workspace tab **Ark Server API** (last in the workspace row):
    connected. Sends `plugins.load <Name>` / `plugins.unload <Name>` via the
    existing RCON path (`onSendRcon` / `IPC.rconCommand`). `plugins.load` /
    `plugins.unload` use a **60s** RCON response wait (DLL work exceeds the
-   default 5s). When the plugin is assumed loaded in memory, the Load control
-   becomes **Reload** (unload, short gap, then load). Unload is disabled while
-   unloaded. Live loaded-state is optimistic (enabled plugins are treated as
-   loaded after Start until Unload succeeds). Does **not** move folders: unload
-   leaves the plugin On for next Start. Disk Switch / add zip / delete stay
-   stop-gated. No per-plugin “safe to hot-reload” badge (AsaApi has no
-   capability flag).
+   default 5s). Success is confirmed from AsaApi’s reply body
+   (`Successfully loaded/unloaded plugin`; load “already loaded” counts as
+   loaded). Failed / empty replies do not flip the in-memory UI state. When the
+   plugin is assumed loaded, Load becomes **Reload** (unload, short gap, then
+   load). Unload is disabled while unloaded. After Start, enabled plugins are
+   treated as loaded until a confirmed Unload. Does **not** move folders.
+   Disk Switch / add zip / delete stay stop-gated. No per-plugin “safe to
+   hot-reload” badge (AsaApi has no capability flag).
 
 Confirms (Remove, Clear cache, Delete plugin) use `AppPanelConfirmModal`
 (same chrome as What's new / Quit YARK).

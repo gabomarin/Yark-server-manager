@@ -18,7 +18,7 @@ interface Props {
   server: ServerProfile;
   runtime: ServerRuntimeInfo | null;
   onServerUpdated: () => void;
-  onSendRcon: (serverId: string, command: string) => Promise<boolean>;
+  onSendRcon: (serverId: string, command: string) => Promise<import("../../serverWorkspaceTypes").SendRconResult>;
 }
 
 export function ServerAsaApiPanel(props: Props): ReactElement {

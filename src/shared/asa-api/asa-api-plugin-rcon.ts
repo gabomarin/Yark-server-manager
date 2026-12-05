@@ -42,3 +42,40 @@ export function asaApiPluginLiveRconCommand(
   const commands = asaApiPluginLiveRconCommands(action, pluginName);
   return commands?.[0] ?? null;
 }
+
+export type AsaApiPluginLiveRconInterpretation = {
+  ok: boolean;
+  /** Operator-facing detail (AsaApi body or a short fallback). */
+  message: string;
+};
+
+/**
+ * Interpret AsaApi's RCON reply for `plugins.load` / `plugins.unload`.
+ * Success is the literal "Successfully …" reply (or load "already loaded").
+ * Empty / Failed / Plugin not found → not ok (do not flip UI loaded state).
+ */
+export function interpretAsaApiPluginLiveRconReply(
+  command: string,
+  responseBody: string | null | undefined,
+): AsaApiPluginLiveRconInterpretation {
+  const body = (responseBody ?? "").trim();
+  const normalizedCommand = command.trim().toLowerCase();
+  const isLoad = normalizedCommand.startsWith("plugins.load ");
+  const isUnload = normalizedCommand.startsWith("plugins.unload ");
+  if (!isLoad && !isUnload) {
+    return { ok: false, message: body.length > 0 ? body : "Unexpected RCON command." };
+  }
+
+  const lower = body.toLowerCase();
+  if (lower.startsWith("successfully ")) {
+    return { ok: true, message: body };
+  }
+  // LoadPlugin throws "was already loaded" — treat as loaded in memory.
+  if (isLoad && lower.includes("already loaded")) {
+    return { ok: true, message: body };
+  }
+  if (body.length === 0) {
+    return { ok: false, message: "No confirmation from AsaApi." };
+  }
+  return { ok: false, message: body };
+}

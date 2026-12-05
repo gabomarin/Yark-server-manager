@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   asaApiPluginLiveRconCommand,
   asaApiPluginLiveRconCommands,
+  interpretAsaApiPluginLiveRconReply,
   isAsaApiPluginLiveRconCommand,
 } from "../../src/shared/asa-api/asa-api-plugin-rcon";
 
@@ -38,5 +39,36 @@ describe("isAsaApiPluginLiveRconCommand", () => {
     expect(isAsaApiPluginLiveRconCommand("plugins.unload ArkShop")).toBe(true);
     expect(isAsaApiPluginLiveRconCommand("ListPlayers")).toBe(false);
     expect(isAsaApiPluginLiveRconCommand("plugins.list")).toBe(false);
+  });
+});
+
+describe("interpretAsaApiPluginLiveRconReply", () => {
+  it("accepts Successfully replies", () => {
+    expect(interpretAsaApiPluginLiveRconReply("plugins.load Permissions", "Successfully loaded plugin")).toEqual({
+      ok: true,
+      message: "Successfully loaded plugin",
+    });
+    expect(interpretAsaApiPluginLiveRconReply("plugins.unload Permissions", "Successfully unloaded plugin")).toEqual({
+      ok: true,
+      message: "Successfully unloaded plugin",
+    });
+  });
+
+  it("treats already-loaded as success for load", () => {
+    expect(
+      interpretAsaApiPluginLiveRconReply(
+        "plugins.load Permissions",
+        "Failed to load plugin - Plugin Permissions was already loaded",
+      ).ok,
+    ).toBe(true);
+  });
+
+  it("rejects Failed / empty / not found", () => {
+    expect(
+      interpretAsaApiPluginLiveRconReply("plugins.load Permissions", "Failed to load plugin - does not exist").ok,
+    ).toBe(false);
+    expect(interpretAsaApiPluginLiveRconReply("plugins.unload Permissions", "Plugin not found").ok).toBe(false);
+    expect(interpretAsaApiPluginLiveRconReply("plugins.load Permissions", "").ok).toBe(false);
+    expect(interpretAsaApiPluginLiveRconReply("plugins.load Permissions", "   ").message).toMatch(/No confirmation/i);
   });
 });

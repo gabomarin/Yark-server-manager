@@ -11,7 +11,7 @@ How to bump versions and cut releases: see [docs/versioning.md](docs/versioning.
 
 ### Added
 
-- Ark Server API plugins can **Load / Unload / Reload while the server is running** via RCON (`plugins.load` / `plugins.unload`), separate from the On-for-next-Start Switch; live plugin commands wait longer for RCON so DLL work does not time out at 5s (#544).
+- Ark Server API plugins can **Load / Unload / Reload while the server is running** via RCON (`plugins.load` / `plugins.unload`), separate from the On-for-next-Start Switch; YARK confirms AsaApi’s reply body and waits longer so DLL work does not time out at 5s (#544).
 - Configuration → INI Files can **pin** settings for quick access: a pin control on each visual row, plus a **Pinned** segment that lists those keys from GameUserSettings.ini and Game.ini together (with a GUS/Game badge). Pins are stored on this PC and apply across servers; the Pinned view is visual-only (#511).
 - **INI Files → Preview SP rates** (when single-player settings are on) shows difficulty and taming/breeding rates before Save; draft values appear only where they differ from saved (#728).
 - Shared **effective settings** engine for Single Player rate previews; the Configuration assistant Pace, Breeding, and Review steps show the INI value and a separate approx in-game rate when SP is on (including when only the SP toggle changes), highlight those rates, and note other Single Player runtime effects (#726).

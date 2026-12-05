@@ -73,7 +73,7 @@ interface Props {
   onLogsFocusConsumed?: () => void;
   /** Clear the overlay's `initialRconFocus` once it has been applied. */
   onRconFocusConsumed?: () => void;
-  onSendRcon: (serverId: string, command: string) => Promise<boolean>;
+  onSendRcon: (serverId: string, command: string) => Promise<import("../../serverWorkspaceTypes").SendRconResult>;
   onClearRconHistory: (serverId: string) => void;
   onRconTabFocusChanged: (serverId: string, isFocused: boolean) => Promise<void>;
   onRefreshPlayers: (serverId: string) => Promise<void>;
