@@ -1,6 +1,20 @@
 import type { ConflictKeepSide, IniConflictOccurrence } from "@shared/ini/ini-conflict";
-import type { IniFileKey, IniPreview, ServerIniPayload, ServerIniSnapshot } from "@shared/types";
+import type { VisualLineEdits } from "@shared/ini/visual-line-edits";
+import type { IniEditorView, IniFileKey, IniPreview, ServerIniPayload, ServerIniSnapshot } from "@shared/types";
+import type { IniPinnedSetting } from "../../model/iniPinnedSettings";
 import type { IniFilterId, IniSettingReference, IniUiCategoryGroup } from "../../iniModel";
+import type { IniSaveScope } from "./configurationEditorSaveScope";
+
+export type UseConfigurationEditorOptions = {
+  serverId: string;
+  onDirtyChange?: (dirty: boolean) => void;
+  onRegisterSave?: (save: (() => Promise<boolean>) | null) => void;
+  engramEditsRef?: { readonly current: VisualLineEdits };
+  engramBlockedRef?: { readonly current: boolean };
+  saveScopeRef?: { readonly current: IniSaveScope };
+  onEngramDraftsReset?: (which?: "engrams" | "loot") => void;
+  onBeforeConflictBaseline?: (choices: readonly { conflict: IniConflictOccurrence; side: ConflictKeepSide }[]) => void;
+};
 
 /** Public surface of {@link useConfigurationEditor}. */
 export interface ConfigurationEditorApi {
@@ -35,6 +49,10 @@ export interface ConfigurationEditorApi {
   filter: IniFilterId;
   setFilter: (value: IniFilterId) => void;
   collapsedSections: Record<string, boolean>;
+  /** Active nav segment (GUS / Game / Pinned). */
+  iniView: IniEditorView;
+  setIniView: (view: IniEditorView) => void;
+  /** Active INI file when not on Pinned; last file while Pinned is selected. */
   iniFile: IniFileKey;
   setIniFile: (file: IniFileKey) => void;
   iniMode: "visual" | "text";
@@ -50,6 +68,10 @@ export interface ConfigurationEditorApi {
   categoryOptions: { value: string; label: string }[];
   fileLabel: string;
   filePath: string | null;
+  /** Global pin list (localStorage). */
+  pinnedSettings: readonly IniPinnedSetting[];
+  isSettingPinned: (row: IniSettingReference) => boolean;
+  toggleSettingPinned: (row: IniSettingReference) => void;
   isRowUnsaved: (row: IniSettingReference) => boolean;
   savedValueForRow: (row: IniSettingReference) => string | null;
   updateValue: (fileKey: IniFileKey, rowSection: string, key: string, value: string, occurrence?: number) => void;

@@ -101,6 +101,47 @@ describe("IniSettingRow hosted resource wiring (#577)", () => {
   });
 });
 
+describe("IniSettingRow pin control (#511)", () => {
+  it("toggles pin from the row action", async () => {
+    const user = userEvent.setup();
+    const onTogglePinned = vi.fn();
+    const row = iniRow("XPMultiplier", "2");
+    render(
+      <AppProviders>
+        <IniSettingRow
+          row={row}
+          busy={false}
+          unsaved={false}
+          onUpdateValue={vi.fn()}
+          onResetRowToDefault={vi.fn()}
+          pinned={false}
+          onTogglePinned={onTogglePinned}
+        />
+      </AppProviders>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Pin XPMultiplier" }));
+    expect(onTogglePinned).toHaveBeenCalledWith(row);
+  });
+
+  it("shows a GUS badge when requested", () => {
+    render(
+      <AppProviders>
+        <IniSettingRow
+          row={iniRow("XPMultiplier", "2")}
+          busy={false}
+          unsaved={false}
+          onUpdateValue={vi.fn()}
+          onResetRowToDefault={vi.fn()}
+          showFileBadge
+        />
+      </AppProviders>,
+    );
+
+    expect(document.querySelector('[data-ini-row-file-badge="GUS"]')).toHaveTextContent("GUS");
+  });
+});
+
 describe("IniSettingRow unsaved highlighting (PINI-001 / #661)", () => {
   it("shows unsaved asterisk, last-saved value, and reverts that row only", async () => {
     const user = userEvent.setup();

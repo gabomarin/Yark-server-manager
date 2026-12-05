@@ -1,56 +1,40 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { modals } from "@mantine/modals";
 import type { ConflictKeepSide, IniConflictOccurrence } from "@shared/ini/ini-conflict";
-import { EMPTY_LINE_EDITS, visualLineEditsPending, type VisualLineEdits } from "@shared/ini/visual-line-edits";
+import { visualLineEditsPending } from "@shared/ini/visual-line-edits";
 import { iniFingerprintsMatch } from "@shared/ini/ini-fingerprints";
-import type { IniFileKey, IniPreview, ServerIniPayload, ServerIniSnapshot } from "@shared/types";
+import type { IniEditorView, IniFileKey, IniPreview, ServerIniPayload, ServerIniSnapshot } from "@shared/types";
 import { showOperatorToast } from "@ui/operatorToast";
 import { runWithFinally } from "@renderer/shared/async/runWithFinally";
 import {
   defaultTextForFile,
-  filterIniSettingReferences,
   groupSettingReferencesByUiCategory,
   lookupDefaultValue,
-  parseIniRows,
   sanitizeServerIniPayload,
-  setIniValue,
-  textForFile,
   withFileText,
   type IniFilterId,
   type IniSettingReference,
 } from "../../iniModel";
-import {
-  applyIniRowRevertToPayload,
-  buildIniRowMatchIndex,
-  countUnsavedIniRowsForFile,
-  iniPayloadsDirty,
-  isGameIniEngramEditorKey,
-  isIniRowUnsaved,
-  lookupMatchedBaselineValue,
-} from "./configurationEditorModel";
+import { applyIniEditorValueWrite } from "../../model/iniPinnedWrite";
+import { applyIniRowRevertToPayload, iniPayloadsDirty, lookupMatchedBaselineValue } from "./configurationEditorModel";
+import { configurationEditorFileLabel } from "./configurationEditorChrome";
 import { applyEditorConflictChoices } from "./configurationEditorConflict";
-import {
-  adoptIniSaveSnapshot,
-  configurationEditorSaveToastMessage,
-  performConfigurationEditorSave,
-} from "./configurationEditorSave";
+import { runConfigurationEditorSaveFlow } from "./configurationEditorSaveFlow";
 import { toggleCollapsedSection } from "./configurationEditorSections";
-import type { ConfigurationEditorApi } from "./configurationEditorTypes";
+import type { ConfigurationEditorApi, UseConfigurationEditorOptions } from "./configurationEditorTypes";
 import { useConfigurationEditorDiskSync } from "./useConfigurationEditorDiskSync";
+import { useIniPinnedEditorState } from "./useIniPinnedEditorState";
+import {
+  buildIniCategoryOptions,
+  buildIniDraftRowIds,
+  buildIniEditorMatchIndex,
+  buildIniEditorRows,
+  countIniEditorUnsavedRows,
+  filterIniEditorVisibleRows,
+  isIniEditorRowUnsaved,
+} from "./configurationEditorVisibleRows";
 
-export function useConfigurationEditor(options: {
-  serverId: string;
-  onDirtyChange?: (dirty: boolean) => void;
-  onRegisterSave?: (save: (() => Promise<boolean>) | null) => void;
-  engramEditsRef?: { readonly current: VisualLineEdits };
-  engramBlockedRef?: { readonly current: boolean };
-  saveScopeRef?: {
-    readonly current: "gameUserSettings" | "gameSettings" | "engramPoints" | "engramOverrides" | "loot" | "gameText";
-  };
-  onEngramDraftsReset?: (which?: "engrams" | "loot") => void;
-  /** Runs before baseline changes so engram and loot drafts are not rebuilt (#696). */
-  onBeforeConflictBaseline?: (choices: readonly { conflict: IniConflictOccurrence; side: ConflictKeepSide }[]) => void;
-}): ConfigurationEditorApi {
+export function useConfigurationEditor(options: UseConfigurationEditorOptions): ConfigurationEditorApi {
   const { serverId, onRegisterSave } = options;
   const [snapshot, setSnapshot] = useState<ServerIniSnapshot | null>(null);
   const [payload, setPayload] = useState<ServerIniPayload | null>(null);
@@ -65,9 +49,35 @@ export function useConfigurationEditor(options: {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<IniFilterId>("all");
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
-  const [iniFile, setIniFile] = useState<IniFileKey>("gameUserSettings");
-  const [iniMode, setIniMode] = useState<"visual" | "text">("visual");
+  const [iniView, setIniViewState] = useState<IniEditorView>("gameUserSettings");
+  const [lastIniFile, setLastIniFile] = useState<IniFileKey>("gameUserSettings");
+  const [iniMode, setIniModeState] = useState<"visual" | "text">("visual");
+  const {
+    pinnedSettings,
+    clearPinRemapDraft,
+    applyPinRemap,
+    isSettingPinned,
+    toggleSettingPinned,
+    pinsForSave,
+    commitPinRemapsOnSave,
+  } = useIniPinnedEditorState();
   const onDirtyChangeRef = useRef(options.onDirtyChange);
+  const iniFile: IniFileKey = iniView === "pinned" ? lastIniFile : iniView;
+  const setIniView = (view: IniEditorView): void => {
+    if (view === "pinned") {
+      setIniModeState("visual");
+    } else {
+      setLastIniFile(view);
+    }
+    setIniViewState(view);
+  };
+  const setIniFile = (file: IniFileKey): void => {
+    setIniView(file);
+  };
+  const setIniMode = (mode: "visual" | "text"): void => {
+    if (iniView === "pinned" && mode === "text") return;
+    setIniModeState(mode);
+  };
   useEffect(() => {
     onDirtyChangeRef.current = options.onDirtyChange;
   });
@@ -151,6 +161,7 @@ export function useConfigurationEditor(options: {
     setPayload(sanitized);
     setBaseline(sanitized);
     setPreview(null);
+    clearPinRemapDraft();
     diskSync.clearExternalChangeFlags();
     options.onEngramDraftsReset?.();
     publishDirty(sanitized, sanitized);
@@ -160,43 +171,32 @@ export function useConfigurationEditor(options: {
   });
 
   const activeFileKey = iniFile;
-  const activeText = payload !== null ? textForFile(payload, activeFileKey) : "";
-  const rows = useMemo<IniSettingReference[]>(
-    () =>
-      parseIniRows(activeText)
-        .filter((row) => !isGameIniEngramEditorKey(activeFileKey, row.key))
-        .map((row) => ({
-          ...row,
-          fileKey: activeFileKey,
-        })),
-    [activeFileKey, activeText],
+  const pinnedView = iniView === "pinned";
+  const rows = useMemo(
+    () => buildIniEditorRows(iniView, payload, iniFile, pinnedSettings),
+    [iniView, payload, iniFile, pinnedSettings],
   );
-  const availableRows = useMemo(() => filterIniSettingReferences(rows, "", "all"), [rows]);
+  const availableRows = useMemo(
+    () => (pinnedView ? rows : filterIniEditorVisibleRows(rows, "", "all", iniView)),
+    [pinnedView, rows, iniView],
+  );
   const matchIndex = useMemo(
-    () => buildIniRowMatchIndex(payload, baseline, activeFileKey),
-    [payload, baseline, activeFileKey],
+    () => buildIniEditorMatchIndex(iniView, payload, baseline, activeFileKey),
+    [iniView, payload, baseline, activeFileKey],
   );
+  const draftRowIds = useMemo(() => (pinnedView ? buildIniDraftRowIds(payload) : null), [pinnedView, payload]);
   const unsavedCounts = useMemo(
-    () => countUnsavedIniRowsForFile(payload, matchIndex, activeFileKey),
-    [payload, matchIndex, activeFileKey],
+    () => countIniEditorUnsavedRows(iniView, rows, payload, matchIndex, activeFileKey, draftRowIds),
+    [iniView, rows, payload, matchIndex, activeFileKey, draftRowIds],
   );
-  const categoryOptions = useMemo(() => {
-    const formatCount = (rowCount: number, unsavedInScope: number): string => {
-      if (unsavedInScope <= 0) return String(rowCount);
-      return `${rowCount} · ${unsavedInScope} unsaved`;
-    };
-    return [
-      {
-        value: "all",
-        label: `All settings (${formatCount(availableRows.length, unsavedCounts.file)})`,
-      },
-      ...groupSettingReferencesByUiCategory(availableRows).map((group) => ({
-        value: group.category,
-        label: `${group.label} (${formatCount(group.rows.length, unsavedCounts.byCategory.get(group.category) ?? 0)})`,
-      })),
-    ];
-  }, [availableRows, unsavedCounts]);
-  const visibleRows = useMemo(() => filterIniSettingReferences(rows, search, filter), [rows, search, filter]);
+  const categoryOptions = useMemo(
+    () => buildIniCategoryOptions(iniView, availableRows, unsavedCounts),
+    [iniView, availableRows, unsavedCounts],
+  );
+  const visibleRows = useMemo(
+    () => filterIniEditorVisibleRows(rows, search, filter, iniView),
+    [rows, search, filter, iniView],
+  );
   const groupedRows = useMemo(() => groupSettingReferencesByUiCategory(visibleRows), [visibleRows]);
 
   useEffect(() => {
@@ -207,11 +207,21 @@ export function useConfigurationEditor(options: {
 
   const updateValue = (fileKey: IniFileKey, rowSection: string, key: string, value: string, occurrence = 0) => {
     if (payload === null) return;
-    const currentText = textForFile(payload, fileKey);
-    const nextText = setIniValue(currentText, rowSection, key, value, occurrence);
-    const nextPayload = withFileText(payload, fileKey, nextText);
-    setPayload(nextPayload);
-    publishDirty(nextPayload, baseline);
+    const written = applyIniEditorValueWrite({
+      payload,
+      fileKey,
+      section: rowSection,
+      key,
+      value,
+      occurrence,
+      pinnedView,
+      pinnedSettings,
+    });
+    if (written.pinRemap !== undefined) {
+      applyPinRemap(written.pinRemap);
+    }
+    setPayload(written.payload);
+    publishDirty(written.payload, baseline);
     setPreview(null);
   };
 
@@ -219,6 +229,7 @@ export function useConfigurationEditor(options: {
     if (baseline === null) return;
     const nextPayload = sanitizeServerIniPayload(baseline);
     setPayload(nextPayload);
+    clearPinRemapDraft();
     options.onEngramDraftsReset?.();
     publishDirty(nextPayload, baseline);
     setPreview(null);
@@ -229,7 +240,7 @@ export function useConfigurationEditor(options: {
   };
 
   const resetActiveFileToDefaults = () => {
-    if (payload === null) return;
+    if (payload === null || pinnedView) return;
     const label = activeFileKey === "game" ? "Game.ini" : "GameUserSettings.ini";
     modals.openConfirmModal({
       title: `Reset ${label}`,
@@ -273,7 +284,8 @@ export function useConfigurationEditor(options: {
     });
   };
 
-  const isRowUnsaved = (row: IniSettingReference): boolean => isIniRowUnsaved(row, matchIndex);
+  const isRowUnsaved = (row: IniSettingReference): boolean =>
+    isIniEditorRowUnsaved(row, iniView, matchIndex, draftRowIds);
   const savedValueForRow = (row: IniSettingReference): string | null =>
     matchIndex === null
       ? null
@@ -285,54 +297,34 @@ export function useConfigurationEditor(options: {
 
   const saveIni = async (): Promise<boolean> => {
     if (payload === null || snapshot === null || baseline === null) return false;
-    setBusy(true);
-    setError(null);
-    setStaleDocument(false);
-    diskSync.setExternalChangeDetected(false);
-    return runWithFinally(
-      async () => {
-        const outcome = await performConfigurationEditorSave({
-          serverId,
-          mode: iniMode,
-          draft: payload,
-          baseline,
-          expectedFingerprints: snapshot.fingerprints,
-          scope: options.saveScopeRef?.current,
-          lineEdits: options.engramEditsRef?.current ?? EMPTY_LINE_EDITS,
-          engramBlocked: options.engramBlockedRef?.current === true,
-        });
-        if (!outcome.ok) {
-          setError(outcome.error);
-          setConflicts(outcome.conflicts ?? []);
-          setStaleDocument(outcome.conflict);
-          if (outcome.conflict && iniMode === "visual") {
-            // Capture current disk so the outside-changes popover has real details (#667).
-            const latest = await window.api.readServerIni(serverId);
-            if (latest.ok) {
-              diskSync.setExternalDiskPayload(sanitizeServerIniPayload(latest.data.payload));
-            }
-            diskSync.setExternalChangeDetected(true);
-          }
-          return false;
-        }
-
-        const { savedPayload, draftPayload, resetEngrams, resetLoot, preview, fingerprints, pending, changedCount } =
-          outcome;
-        setPayload(draftPayload);
-        setPreview(preview);
-        setBaseline(savedPayload);
-        if (resetEngrams || resetLoot) options.onEngramDraftsReset?.(resetLoot ? "loot" : "engrams");
-        diskSync.setExternalChangeDetected(false);
-        setConflicts([]);
-        setSnapshot((prev) => adoptIniSaveSnapshot(prev, { payload: savedPayload, fingerprints, pending }));
-        publishDirty(draftPayload, savedPayload);
-        showOperatorToast(configurationEditorSaveToastMessage(pending, changedCount));
-        return true;
-      },
-      () => {
-        setBusy(false);
-      },
-    );
+    const reconciledPins = pinsForSave(payload);
+    const saved = await runConfigurationEditorSaveFlow({
+      serverId,
+      mode: iniMode,
+      payload,
+      baseline,
+      snapshot,
+      scope: options.saveScopeRef?.current,
+      pinnedSettings: reconciledPins,
+      lineEdits: options.engramEditsRef?.current,
+      engramBlocked: options.engramBlockedRef?.current === true,
+      setBusy,
+      setError,
+      setStaleDocument,
+      setConflicts,
+      setPayload,
+      setBaseline,
+      setPreview,
+      setSnapshot,
+      setExternalDiskPayload: diskSync.setExternalDiskPayload,
+      setExternalChangeDetected: diskSync.setExternalChangeDetected,
+      publishDirty,
+      onEngramDraftsReset: options.onEngramDraftsReset,
+    });
+    if (saved) {
+      commitPinRemapsOnSave(reconciledPins);
+    }
+    return saved;
   };
 
   const saveIniRef = useRef(saveIni);
@@ -346,6 +338,7 @@ export function useConfigurationEditor(options: {
   }, [onRegisterSave]);
 
   const openExternal = async () => {
+    if (pinnedView) return;
     setBusy(true);
     await runWithFinally(
       async () => {
@@ -361,8 +354,12 @@ export function useConfigurationEditor(options: {
   };
 
   const filePath =
-    snapshot === null ? null : activeFileKey === "game" ? snapshot.gameIniPath : snapshot.gameUserSettingsPath;
-  const fileLabel = activeFileKey === "game" ? "Game.ini" : "GameUserSettings.ini";
+    pinnedView || snapshot === null
+      ? null
+      : activeFileKey === "game"
+        ? snapshot.gameIniPath
+        : snapshot.gameUserSettingsPath;
+  const fileLabel = configurationEditorFileLabel(pinnedView, activeFileKey);
 
   const publishPayloadChange = (nextPayload: ServerIniPayload) => {
     setPayload(nextPayload);
@@ -415,6 +412,8 @@ export function useConfigurationEditor(options: {
     filter,
     setFilter,
     collapsedSections,
+    iniView,
+    setIniView,
     iniFile,
     setIniFile,
     iniMode,
@@ -427,6 +426,9 @@ export function useConfigurationEditor(options: {
     categoryOptions,
     fileLabel,
     filePath,
+    pinnedSettings,
+    isSettingPinned,
+    toggleSettingPinned,
     isRowUnsaved,
     savedValueForRow,
     updateValue,

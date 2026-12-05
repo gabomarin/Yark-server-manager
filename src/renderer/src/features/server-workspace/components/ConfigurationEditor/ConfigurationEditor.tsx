@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Group, Stack, Text } from "@mantine/core";
 import {
-  draftFromRow,
   namedEngramRowKey,
   reviewNamedEngramState,
   summarizeNamedEngrams,
@@ -25,6 +24,7 @@ import { ConfigurationEditorStatusAlerts, editorStatusAlertProps } from "./Confi
 import { ConfigurationEditorTextPanel } from "./ConfigurationEditorTextPanel";
 import { PreviewEffectsModal } from "./PreviewEffectsModal";
 import { type ConflictChoice } from "./configurationEditorConflict";
+import { configurationEditorSubtitle, draftsFrom, INI_EDITOR_MODE_OPTIONS } from "./configurationEditorChrome";
 import { useConflictLineHold } from "./useConflictLineHold";
 import { useConfigurationEditor } from "./useConfigurationEditor";
 import { iniSaveScope, iniSectionPending, iniViewDirty, type IniSaveScope } from "./configurationEditorSaveScope";
@@ -32,12 +32,6 @@ import { GameIniViewSwitch } from "./IniScopeSwitch";
 import classes from "./ConfigurationEditor.module.css";
 
 type ConfigSection = "iniFiles";
-
-function draftsFrom(rows: readonly NamedEngramRow[]): Record<string, NamedEngramDraft> {
-  const drafts: Record<string, NamedEngramDraft> = {};
-  for (const row of rows) drafts[namedEngramRowKey(row)] = draftFromRow(row);
-  return drafts;
-}
 
 interface Props {
   server: ServerProfile;
@@ -120,7 +114,7 @@ export function ConfigurationEditor(props: Props): ReactElement {
   });
   const gameText = editor.baseline?.game ?? "";
   const { holdEngram, holdLoot } = useConflictLineHold(gameText, resetDrafts, prepareConflictBaseline);
-  const saveScope = iniSaveScope(editor.iniFile, editor.iniMode, gameView, engramPane);
+  const saveScope = iniSaveScope(editor.iniView, editor.iniMode, gameView, engramPane);
   useEffect(() => {
     baselineGameRef.current = gameText;
     saveScopeRef.current = saveScope;
@@ -202,13 +196,16 @@ export function ConfigurationEditor(props: Props): ReactElement {
     if (!previewEffectsAvailable && previewEffectsOpen) setPreviewEffectsOpen(false);
   }, [previewEffectsAvailable, previewEffectsOpen]);
 
+  const pinnedView = editor.iniView === "pinned";
   const iniNavigation = (
     <IniEditorNav
-      file={editor.iniFile}
-      onFileChange={editor.setIniFile}
+      file={editor.iniView}
+      onFileChange={editor.setIniView}
+      includePinned
       pendingFiles={{ gameUserSettings: gusTextDirty, game: gameTextDirty || engramPending || lootDirty }}
       mode={editor.iniMode}
       onModeChange={(value) => {
+        if (pinnedView) return;
         if (
           value === "text" &&
           (visualLineEditsPending(engramEditsRef.current, engramBlockedRef.current) || lootBlocked)
@@ -218,10 +215,7 @@ export function ConfigurationEditor(props: Props): ReactElement {
         }
         editor.setIniMode(value === "text" ? "text" : "visual");
       }}
-      modeOptions={[
-        { value: "visual", label: "Visual" },
-        { value: "text", label: "Text" },
-      ]}
+      modeOptions={INI_EDITOR_MODE_OPTIONS}
     />
   );
 
@@ -238,8 +232,8 @@ export function ConfigurationEditor(props: Props): ReactElement {
     );
 
   const visualMode = props.section === "iniFiles" && editor.iniMode === "visual";
-  const textMode = props.section === "iniFiles" && editor.iniMode === "text" && editor.payload !== null;
-  const showGameView = visualMode && editor.iniFile === "game";
+  const textMode = props.section === "iniFiles" && editor.iniMode === "text" && editor.payload !== null && !pinnedView;
+  const showGameView = visualMode && editor.iniFile === "game" && !pinnedView;
   const showEngrams = showGameView && gameView === "engrams";
   const showLoot = showGameView && gameView === "loot";
   const gameViewNav = showGameView ? (
@@ -257,18 +251,21 @@ export function ConfigurationEditor(props: Props): ReactElement {
       {(visualMode || textMode) && (
         <ConfigurationEditorHeader
           fileLabel={editor.fileLabel}
-          subtitle={
-            visualMode
-              ? "Edit {fileLabel} with visual controls and direct file access."
-              : "Direct editing of {fileLabel}. Useful for comparing or pasting blocks between servers."
-          }
+          subtitle={configurationEditorSubtitle(pinnedView, visualMode)}
           openFileAction={openFileAction}
           iniNavigation={iniNavigation}
           gameViewNav={gameViewNav}
-          showRestoreFile={visualMode}
+          showRestoreFile={visualMode && !pinnedView}
           restoreFileDisabled={editor.payload === null}
           dirty={
-            iniViewDirty(saveScope, editor.baseline, editor.payload, engramReview.edits.length, lootEditCount) ||
+            iniViewDirty(
+              saveScope,
+              editor.baseline,
+              editor.payload,
+              engramReview.edits.length,
+              lootEditCount,
+              editor.pinnedSettings,
+            ) ||
             (saveScope === "loot" && lootBlocked)
           }
           discardDirty={editor.dirty || engramDirty || lootDirty}
@@ -280,7 +277,7 @@ export function ConfigurationEditor(props: Props): ReactElement {
           loading={editor.loading}
           onPreviewEffects={previewEffectsAvailable ? () => setPreviewEffectsOpen(true) : undefined}
           onReloadFromDisk={editor.requestReloadFromDisk}
-          onRestoreFile={visualMode ? editor.resetActiveFileToDefaults : undefined}
+          onRestoreFile={visualMode && !pinnedView ? editor.resetActiveFileToDefaults : undefined}
           onDiscard={editor.resetChanges}
           onSave={() => void saveAndNotify()}
         />

@@ -25,9 +25,12 @@ export interface SettingsGroupActions {
   onResetRowToDefault: (row: IniSettingReference) => void;
   onRevertRowToSaved: (row: IniSettingReference) => void;
   onOpenAdminList?: () => void;
+  showFileBadge?: boolean;
+  isSettingPinned?: (row: IniSettingReference) => boolean;
+  onTogglePinned?: (row: IniSettingReference) => void;
 }
 
-function renderSettingRows(rows: IniSettingReference[], actions: SettingsGroupActions): ReactElement[] {
+export function renderSettingRows(rows: IniSettingReference[], actions: SettingsGroupActions): ReactElement[] {
   return rows.map((row) => {
     const controlId = iniRowIdentity(row.fileKey, row.section, row.key, row.occurrence);
     return (
@@ -38,6 +41,9 @@ function renderSettingRows(rows: IniSettingReference[], actions: SettingsGroupAc
         unsaved={actions.isRowUnsaved(row)}
         savedValue={actions.savedValueForRow(row)}
         highlighted={actions.highlightRowId === controlId}
+        showFileBadge={actions.showFileBadge}
+        pinned={actions.isSettingPinned?.(row)}
+        onTogglePinned={actions.onTogglePinned}
         onUpdateValue={actions.onUpdateValue}
         onResetRowToDefault={actions.onResetRowToDefault}
         onRevertRowToSaved={actions.onRevertRowToSaved}

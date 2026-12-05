@@ -1,22 +1,30 @@
 import type { ReactElement } from "react";
-import { GearSix, SlidersHorizontal } from "@phosphor-icons/react";
+import { GearSix, PushPin, SlidersHorizontal } from "@phosphor-icons/react";
 import { SegmentedControl, type SegmentedControlProps } from "@mantine/core";
-import type { IniFileKey } from "@shared/types";
+import type { IniEditorView, IniFileKey } from "@shared/types";
 import { compactLabeledSegmentLabel, compactLabeledSegmentedRootClass } from "@ui/CompactSegmented/CompactSegmented";
 
 interface Props {
-  value: IniFileKey;
-  onChange: (value: IniFileKey) => void;
+  value: IniEditorView;
+  onChange: (value: IniEditorView) => void;
   size?: SegmentedControlProps["size"];
   disabled?: boolean;
+  /** Workspace INI editor only — cluster template modal stays GUS/Game. */
+  includePinned?: boolean;
   /** Files that still have unsaved lines. The open file does not show the dot. */
   pending?: Partial<Record<IniFileKey, boolean>>;
 }
 
-/** Shared GameUserSettings.ini / Game.ini file switch for INI editors. */
+function acceptView(value: string, includePinned: boolean): value is IniEditorView {
+  if (value === "gameUserSettings" || value === "game") return true;
+  return includePinned && value === "pinned";
+}
+
+/** Shared GameUserSettings.ini / Game.ini (/ optional Pinned) switch for INI editors. */
 export function IniFileSegmented(props: Props): ReactElement {
   const pending = props.pending;
-  const data: Array<{ label: ReactElement; value: IniFileKey }> = [
+  const includePinned = props.includePinned === true;
+  const data: Array<{ label: ReactElement; value: IniEditorView }> = [
     {
       value: "gameUserSettings",
       label: compactLabeledSegmentLabel(
@@ -34,6 +42,12 @@ export function IniFileSegmented(props: Props): ReactElement {
       ),
     },
   ];
+  if (includePinned) {
+    data.push({
+      value: "pinned",
+      label: compactLabeledSegmentLabel("Pinned", <PushPin size={14} aria-hidden="true" />),
+    });
+  }
   return (
     <SegmentedControl
       size={props.size ?? "xs"}
@@ -43,7 +57,7 @@ export function IniFileSegmented(props: Props): ReactElement {
       data={data}
       className={compactLabeledSegmentedRootClass}
       onChange={(value) => {
-        if (value === "game" || value === "gameUserSettings") {
+        if (acceptView(value, includePinned)) {
           props.onChange(value);
         }
       }}

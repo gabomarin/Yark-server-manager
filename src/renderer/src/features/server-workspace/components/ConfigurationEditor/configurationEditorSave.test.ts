@@ -375,6 +375,36 @@ describe("iniSaveScope", () => {
     expect(iniSaveScope("game", "visual", "engrams", "overrides")).toBe("engramOverrides");
     expect(iniSaveScope("game", "visual", "loot", "overrides")).toBe("loot");
     expect(iniSaveScope("game", "text", "engrams", "overrides")).toBe("gameText");
+    expect(iniSaveScope("pinned", "visual", "settings", "overrides")).toBe("pinnedSettings");
+  });
+
+  it("limits pinnedSettings dirty/save to pinned identities", () => {
+    const baseline = {
+      gameUserSettings: "[ServerSettings]\nXPMultiplier=1\nTamingSpeedMultiplier=1\n",
+      game: "[/script/shootergame.shootergamemode]\nBabyMatureSpeedMultiplier=1\n",
+    };
+    const draft = {
+      gameUserSettings: "[ServerSettings]\nXPMultiplier=2\nTamingSpeedMultiplier=3\n",
+      game: "[/script/shootergame.shootergamemode]\nBabyMatureSpeedMultiplier=1\n",
+    };
+    const pins = [
+      { fileKey: "gameUserSettings" as const, section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
+    ];
+    expect(iniViewDirty("pinnedSettings", baseline, draft, 0, 0, pins)).toBe(true);
+    expect(iniViewDirty("pinnedSettings", baseline, draft, 0, 0, [])).toBe(false);
+    expect(
+      iniViewDirty(
+        "pinnedSettings",
+        baseline,
+        {
+          ...draft,
+          gameUserSettings: "[ServerSettings]\nXPMultiplier=1\nTamingSpeedMultiplier=3\n",
+        },
+        0,
+        0,
+        pins,
+      ),
+    ).toBe(false);
   });
 
   it("treats only the open view as dirty", () => {
