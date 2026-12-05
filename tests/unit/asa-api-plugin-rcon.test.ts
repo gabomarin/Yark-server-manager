@@ -20,13 +20,14 @@ describe("asaApiPluginLiveRconCommands", () => {
     ]);
   });
 
-  it("trims whitespace around the plugin name", () => {
-    expect(asaApiPluginLiveRconCommands("load", "  AdvancedMessages  ")).toEqual(["plugins.load AdvancedMessages"]);
+  it("allows dotted legacy plugin stems", () => {
+    expect(asaApiPluginLiveRconCommands("load", "My.Plugin")).toEqual(["plugins.load My.Plugin"]);
   });
 
-  it("rejects empty, path-like, or non-allowlisted names", () => {
+  it("rejects empty, path-like, padded, or non-allowlisted names", () => {
     expect(asaApiPluginLiveRconCommands("load", "")).toBeNull();
     expect(asaApiPluginLiveRconCommands("load", "   ")).toBeNull();
+    expect(asaApiPluginLiveRconCommands("load", "  Foo  ")).toBeNull();
     expect(asaApiPluginLiveRconCommands("unload", "Plugins\\Evil")).toBeNull();
     expect(asaApiPluginLiveRconCommands("unload", "../Evil")).toBeNull();
     expect(asaApiPluginLiveRconCommands("load", ".")).toBeNull();

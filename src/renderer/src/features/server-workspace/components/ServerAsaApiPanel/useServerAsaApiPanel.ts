@@ -80,6 +80,11 @@ export function useServerAsaApiPanel(
     setLiveBusy(null);
   }, [server.id, serverRunning]);
 
+  // Do not inherit the previous server's RCON connected flag across profile switches.
+  useEffect(() => {
+    setRconConnected(false);
+  }, [server.id]);
+
   useEffect(() => {
     if (typeof window.api?.getRconStatus !== "function") return;
     let cancelled = false;

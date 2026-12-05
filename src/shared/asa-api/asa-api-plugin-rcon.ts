@@ -27,12 +27,12 @@ export function asaApiPluginLiveRconCommands(
   action: AsaApiPluginLiveAction,
   pluginName: string,
 ): readonly string[] | null {
-  const name = pluginName.trim();
-  if (!isAsaApiPluginName(name)) return null;
+  // Exact allowlist match (no trim) so RCON targets the same stem as on disk.
+  if (!isAsaApiPluginName(pluginName)) return null;
   if (action === "reload") {
-    return [`plugins.unload ${name}`, `plugins.load ${name}`];
+    return [`plugins.unload ${pluginName}`, `plugins.load ${pluginName}`];
   }
-  return [`plugins.${action} ${name}`];
+  return [`plugins.${action} ${pluginName}`];
 }
 
 /** Single-command helper for load/unload (not reload). */

@@ -81,12 +81,25 @@ async function moveDirContents(fromDir: string, toDir: string): Promise<void> {
   }
 }
 
-/** True only for sharing/busy locks — not generic ACL `EACCES` / `EPERM`. */
-function isLikelyWindowsFileLockError(error: unknown): boolean {
-  if (error === null || typeof error !== "object") return false;
-  const code = "code" in error ? String(error.code) : "";
+function errorCode(error: unknown): string {
+  if (error !== null && typeof error === "object" && "code" in error) {
+    return String(error.code);
+  }
+  return "";
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof Error && error.message.trim().length > 0) return error.message.trim();
+  const code = errorCode(error);
+  if (code.length > 0) return code;
+  return String(error);
+}
+
+/** Confirmed busy/sharing lock (any platform). */
+function isConfirmedFileLockError(error: unknown): boolean {
+  const code = errorCode(error);
   if (code === "EBUSY") return true;
-  const message = "message" in error ? String(error.message).toLowerCase() : "";
+  const message = errorDetail(error).toLowerCase();
   return (
     message.includes("sharing violation") ||
     message.includes("being used by another process") ||
@@ -94,21 +107,28 @@ function isLikelyWindowsFileLockError(error: unknown): boolean {
   );
 }
 
-function errorDetail(error: unknown): string {
-  if (error instanceof Error && error.message.trim().length > 0) return error.message.trim();
-  if (error !== null && typeof error === "object" && "code" in error) {
-    return String(error.code);
-  }
-  return String(error);
+/**
+ * On Windows, Node often surfaces a loaded-DLL delete as `EPERM` / `EACCES`
+ * without a stable English string — still suggest Unload, but keep the OS detail.
+ */
+function isWindowsPossibleLockError(error: unknown): boolean {
+  if (process.platform !== "win32") return false;
+  const code = errorCode(error);
+  return code === "EPERM" || code === "EACCES";
 }
 
 async function removePluginFolderOrExplain(path: string, pluginName: string): Promise<void> {
   try {
     await rm(path, { recursive: true, force: true });
   } catch (error) {
-    if (isLikelyWindowsFileLockError(error)) {
+    if (isConfirmedFileLockError(error)) {
       throw new Error(
         `Could not replace “${pluginName}” — Windows often locks the DLL while it is loaded. Unload via RCON (or stop the server), then add the zip again.`,
+      );
+    }
+    if (isWindowsPossibleLockError(error)) {
+      throw new Error(
+        `Could not replace “${pluginName}” (${errorDetail(error)}). If the plugin is loaded, Unload via RCON (or stop the server) and try again.`,
       );
     }
     throw new Error(`Could not replace “${pluginName}”: ${errorDetail(error)}`);
