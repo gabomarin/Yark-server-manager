@@ -8,10 +8,13 @@ import { DismissibleHint } from "@ui/DismissibleHint/DismissibleHint";
 import { EmptyState } from "@ui/EmptyState/EmptyState";
 import {
   asaApiInjectLabel,
+  asaApiPluginLiveActionBlockedReason,
+  asaApiPluginLiveActionLabel,
   asaApiPluginLiveBlockedReason,
   pluginCountLabel,
   ASA_API_EXPERIMENTAL_HINT_STORAGE_KEY,
   type AsaApiBusyKind,
+  type AsaApiPluginLiveBusy,
 } from "./asaApiPanelModel";
 import classes from "./ServerAsaApiPanel.module.css";
 
@@ -25,6 +28,8 @@ interface Props {
   locked: boolean;
   serverRunning: boolean;
   rconConnected: boolean;
+  liveBusy: AsaApiPluginLiveBusy | null;
+  isPluginLiveLoaded: (pluginName: string) => boolean;
   isBusy: (kind: AsaApiBusyKind) => boolean;
   persistAsaApiFlags: (next: { useAsaApi: boolean; useAsaApiLoader: boolean }) => Promise<void>;
   onAddPluginZip: () => Promise<void>;
@@ -186,7 +191,10 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
                   rconConnected: props.rconConnected,
                   plugin,
                 });
-                const liveDisabled = liveBlocked !== null || (props.locked && !props.isBusy("pluginLive"));
+                const liveLoaded = props.isPluginLiveLoaded(plugin.name);
+                const loadAction: AsaApiPluginLiveAction = liveLoaded ? "reload" : "load";
+                const liveActions: AsaApiPluginLiveAction[] = ["unload", loadAction];
+                const otherLiveBusy = props.liveBusy !== null && !(props.liveBusy.pluginName === plugin.name);
                 return (
                   <li key={plugin.folderName} className={classes.pluginRow}>
                     <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
@@ -210,26 +218,33 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
                       </div>
                     </Group>
                     <Group gap={4} wrap="nowrap">
-                      {(["unload", "load"] as const).map((action) => (
-                        <Tooltip
-                          key={action}
-                          label={liveBlocked ?? `${action === "load" ? "Load" : "Unload"} via RCON`}
-                          withArrow
-                          multiline
-                          maw={280}
-                        >
-                          <Button
-                            size="compact-xs"
-                            variant="default"
-                            disabled={liveDisabled}
-                            loading={props.isBusy("pluginLive")}
-                            aria-label={`${action === "load" ? "Load" : "Unload"} ${plugin.name} via RCON`}
-                            onClick={() => void props.onPluginLiveAction(plugin, action)}
+                      {liveActions.map((action) => {
+                        const actionBlocked = liveBlocked ?? asaApiPluginLiveActionBlockedReason(action, liveLoaded);
+                        const thisBusy = props.liveBusy?.pluginName === plugin.name && props.liveBusy.action === action;
+                        const siblingBusy =
+                          props.liveBusy?.pluginName === plugin.name && props.liveBusy.action !== action;
+                        const label = asaApiPluginLiveActionLabel(action);
+                        return (
+                          <Tooltip
+                            key={action}
+                            label={actionBlocked ?? `${label} via RCON`}
+                            withArrow
+                            multiline
+                            maw={280}
                           >
-                            {action === "load" ? "Load" : "Unload"}
-                          </Button>
-                        </Tooltip>
-                      ))}
+                            <Button
+                              size="compact-xs"
+                              variant="default"
+                              disabled={actionBlocked !== null || otherLiveBusy || siblingBusy || props.locked}
+                              loading={thisBusy}
+                              aria-label={`${label} ${plugin.name} via RCON`}
+                              onClick={() => void props.onPluginLiveAction(plugin, action)}
+                            >
+                              {label}
+                            </Button>
+                          </Tooltip>
+                        );
+                      })}
                       <Tooltip label={`Delete ${plugin.name}`} withArrow>
                         <ActionIcon
                           color="red"
@@ -251,8 +266,8 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
           </AppSurfaceCard>
         )}
         <Text size="xs" c="dimmed" mt={6}>
-          Switch = On for next Start (Plugins ↔ Disabled_Plugins). Load/Unload = live RCON only. Add zip, Off, and trash
-          need the server stopped.
+          Switch = On for next Start (Plugins ↔ Disabled_Plugins). Load / Unload / Reload = live RCON only. Add zip,
+          Off, and trash need the server stopped.
         </Text>
       </section>
 

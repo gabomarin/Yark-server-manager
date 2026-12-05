@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { asaApiPluginLiveBlockedReason } from "./asaApiPanelModel";
+import {
+  asaApiPluginIsLiveLoaded,
+  asaApiPluginLiveActionBlockedReason,
+  asaApiPluginLiveBlockedReason,
+} from "./asaApiPanelModel";
 
 describe("asaApiPluginLiveBlockedReason", () => {
   const readyPlugin = { enabled: true, dllPresent: true };
@@ -39,5 +43,21 @@ describe("asaApiPluginLiveBlockedReason", () => {
         plugin: readyPlugin,
       }),
     ).toMatch(/Waiting for RCON/i);
+  });
+});
+
+describe("asaApiPluginLiveActionBlockedReason", () => {
+  it("disables Unload when the plugin is not loaded in memory", () => {
+    expect(asaApiPluginLiveActionBlockedReason("unload", false)).toMatch(/not loaded/i);
+    expect(asaApiPluginLiveActionBlockedReason("unload", true)).toBeNull();
+    expect(asaApiPluginLiveActionBlockedReason("load", false)).toBeNull();
+    expect(asaApiPluginLiveActionBlockedReason("reload", true)).toBeNull();
+  });
+});
+
+describe("asaApiPluginIsLiveLoaded", () => {
+  it("treats plugins as loaded until Unload records them", () => {
+    expect(asaApiPluginIsLiveLoaded("Permissions", new Set())).toBe(true);
+    expect(asaApiPluginIsLiveLoaded("Permissions", new Set(["Permissions"]))).toBe(false);
   });
 });

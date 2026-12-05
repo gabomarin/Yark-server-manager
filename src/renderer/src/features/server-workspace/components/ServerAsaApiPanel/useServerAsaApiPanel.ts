@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { asaApiPluginLiveRconCommand, type AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
+import { asaApiPluginLiveRconCommands, type AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
 import type {
   AsaApiInstallProgress,
   AsaApiPluginInfo,
@@ -8,7 +8,13 @@ import type {
   ServerRuntimeInfo,
 } from "@shared/types";
 import { showOperatorError, showOperatorToast } from "@ui/operatorToast";
-import { asaApiPluginLiveActionLabel, type AsaApiBusyKind, type AsaApiConfirm } from "./asaApiPanelModel";
+import {
+  asaApiPluginIsLiveLoaded,
+  asaApiPluginLiveActionLabel,
+  type AsaApiBusyKind,
+  type AsaApiConfirm,
+  type AsaApiPluginLiveBusy,
+} from "./asaApiPanelModel";
 
 export function useServerAsaApiPanel(
   server: ServerProfile,
@@ -28,6 +34,8 @@ export function useServerAsaApiPanel(
   locked: boolean;
   serverRunning: boolean;
   rconConnected: boolean;
+  liveBusy: AsaApiPluginLiveBusy | null;
+  isPluginLiveLoaded: (pluginName: string) => boolean;
   isBusy: (kind: AsaApiBusyKind) => boolean;
   persistAsaApiFlags: (next: { useAsaApi: boolean; useAsaApiLoader: boolean }) => Promise<void>;
   onInstall: () => Promise<void>;
@@ -49,10 +57,21 @@ export function useServerAsaApiPanel(
   const [versionHint, setVersionHint] = useState<string | null>(null);
   const [installProgress, setInstallProgress] = useState<AsaApiInstallProgress | null>(null);
   const [rconConnected, setRconConnected] = useState(false);
+  const [liveBusy, setLiveBusy] = useState<AsaApiPluginLiveBusy | null>(null);
+  const [unloadedNames, setUnloadedNames] = useState<ReadonlySet<string>>(() => new Set());
 
   const locked = busy !== null;
   const serverRunning = runtime?.status === "running";
   const isBusy = (kind: AsaApiBusyKind): boolean => busy === kind;
+  const isPluginLiveLoaded = (pluginName: string): boolean =>
+    serverRunning && asaApiPluginIsLiveLoaded(pluginName, unloadedNames);
+
+  useEffect(() => {
+    if (!serverRunning) {
+      setUnloadedNames(new Set());
+      setLiveBusy(null);
+    }
+  }, [serverRunning]);
 
   useEffect(() => {
     if (typeof window.api?.getRconStatus !== "function") return;
@@ -163,16 +182,29 @@ export function useServerAsaApiPanel(
   };
 
   const onPluginLiveAction = async (plugin: AsaApiPluginInfo, action: AsaApiPluginLiveAction): Promise<void> => {
-    const command = asaApiPluginLiveRconCommand(action, plugin.name);
-    if (command === null) {
+    const commands = asaApiPluginLiveRconCommands(action, plugin.name);
+    if (commands === null) {
       showOperatorError("Invalid plugin name for live Load/Unload.");
       return;
     }
-    setBusy("pluginLive");
+    setLiveBusy({ pluginName: plugin.name, action });
     setError(null);
-    const ok = await onSendRcon(server.id, command);
-    setBusy(null);
+    let ok = true;
+    for (const command of commands) {
+      ok = await onSendRcon(server.id, command);
+      if (!ok) break;
+    }
+    setLiveBusy(null);
     if (!ok) return;
+    setUnloadedNames((prev) => {
+      const next = new Set(prev);
+      if (action === "unload") {
+        next.add(plugin.name);
+      } else {
+        next.delete(plugin.name);
+      }
+      return next;
+    });
     const label = asaApiPluginLiveActionLabel(action);
     showOperatorToast({
       title: "Ark Server API",
@@ -254,6 +286,8 @@ export function useServerAsaApiPanel(
     locked,
     serverRunning,
     rconConnected,
+    liveBusy,
+    isPluginLiveLoaded,
     isBusy,
     persistAsaApiFlags,
     onInstall,

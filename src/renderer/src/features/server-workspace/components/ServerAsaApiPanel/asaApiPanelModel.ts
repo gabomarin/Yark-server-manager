@@ -5,10 +5,15 @@ import type { AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon
 export const ASA_API_EXPERIMENTAL_HINT_STORAGE_KEY = "yark.asaApi.experimentalHint.dismissed.v1";
 
 export type AsaApiBusyKind =
-  "install" | "uninstall" | "addPlugin" | "deletePlugin" | "pluginToggle" | "pluginLive" | "flags" | "clearCache";
+  "install" | "uninstall" | "addPlugin" | "deletePlugin" | "pluginToggle" | "flags" | "clearCache";
 
 export type AsaApiConfirm =
   { kind: "uninstall" } | { kind: "clearCache" } | { kind: "deletePlugin"; plugin: AsaApiPluginInfo };
+
+export type AsaApiPluginLiveBusy = {
+  pluginName: string;
+  action: AsaApiPluginLiveAction;
+};
 
 /** Operator-facing reason Live Load/Unload is unavailable (null = ready). */
 export function asaApiPluginLiveBlockedReason(input: {
@@ -31,8 +36,26 @@ export function asaApiPluginLiveBlockedReason(input: {
   return null;
 }
 
+/** Extra reason for a specific live button (after the shared gate is clear). */
+export function asaApiPluginLiveActionBlockedReason(
+  action: AsaApiPluginLiveAction,
+  liveLoaded: boolean,
+): string | null {
+  if (action === "unload" && !liveLoaded) {
+    return "Plugin is not loaded in memory.";
+  }
+  return null;
+}
+
 export function asaApiPluginLiveActionLabel(action: AsaApiPluginLiveAction): string {
-  return action === "load" ? "Load" : "Unload";
+  if (action === "reload") return "Reload";
+  if (action === "load") return "Load";
+  return "Unload";
+}
+
+/** Enabled On-disk plugins are assumed loaded after Start until Unload succeeds. */
+export function asaApiPluginIsLiveLoaded(pluginName: string, unloadedNames: ReadonlySet<string>): boolean {
+  return !unloadedNames.has(pluginName);
 }
 
 export function pluginCountLabel(plugins: AsaApiPluginInfo[]): string {

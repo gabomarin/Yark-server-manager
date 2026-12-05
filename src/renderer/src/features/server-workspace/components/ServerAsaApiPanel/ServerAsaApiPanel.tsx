@@ -156,6 +156,8 @@ export function ServerAsaApiPanel(props: Props): ReactElement {
                 locked={panel.locked}
                 serverRunning={panel.serverRunning}
                 rconConnected={panel.rconConnected}
+                liveBusy={panel.liveBusy}
+                isPluginLiveLoaded={panel.isPluginLiveLoaded}
                 isBusy={panel.isBusy}
                 persistAsaApiFlags={panel.persistAsaApiFlags}
                 onAddPluginZip={panel.onAddPluginZip}

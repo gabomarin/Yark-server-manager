@@ -85,12 +85,16 @@ Workspace tab **Ark Server API** (last in the workspace row):
    `Name.dll`). Off moves the folder to sibling `ArkApi\Disabled_Plugins\`. Trash
    permanently deletes (confirm; server stopped). Legacy `Plugins\Name.disabled`
    and older `Win64\Disabled_Plugins` migrate on read/toggle.
-6. **Live Load / Unload** (#544) — separate per-row controls (not the enable Switch).
-   Available only when the server is `running` and RCON is connected. Sends
-   `plugins.load <Name>` / `plugins.unload <Name>` via the existing RCON path
-   (`onSendRcon` / `IPC.rconCommand`). Does **not** move folders: unload leaves
-   the plugin On for next Start. Disk Switch / add zip / delete stay stop-gated.
-   No per-plugin “safe to hot-reload” badge (AsaApi has no capability flag).
+6. **Live Load / Unload / Reload** (#544) — separate per-row controls (not the
+   enable Switch). Available only when the server is `running` and RCON is
+   connected. Sends `plugins.load <Name>` / `plugins.unload <Name>` via the
+   existing RCON path (`onSendRcon` / `IPC.rconCommand`). When the plugin is
+   assumed loaded in memory, the Load control becomes **Reload** (unload then
+   load). Unload is disabled while unloaded. Live loaded-state is optimistic
+   (enabled plugins are treated as loaded after Start until Unload succeeds).
+   Does **not** move folders: unload leaves the plugin On for next Start. Disk
+   Switch / add zip / delete stay stop-gated. No per-plugin “safe to hot-reload”
+   badge (AsaApi has no capability flag).
 
 Confirms (Remove, Clear cache, Delete plugin) use `AppPanelConfirmModal`
 (same chrome as What's new / Quit YARK).
