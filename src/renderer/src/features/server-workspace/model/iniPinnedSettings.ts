@@ -1,6 +1,4 @@
-import type { IniEditorView, IniFileKey } from "@shared/types";
-
-export type { IniEditorView };
+import type { IniFileKey } from "@shared/types";
 
 /** Global operator pin list for Configuration → INI Files visual editor (#511). */
 export const INI_PINNED_STORAGE_KEY = "yark.iniPinned.v1";
@@ -16,11 +14,7 @@ export type IniPinnedSetting = {
   occurrence: number;
 };
 
-export function isIniEditorView(value: string): value is IniEditorView {
-  return value === "gameUserSettings" || value === "game" || value === "pinned";
-}
-
-export function isIniFileKey(value: string): value is IniFileKey {
+function isIniFileKey(value: string): value is IniFileKey {
   return value === "gameUserSettings" || value === "game";
 }
 

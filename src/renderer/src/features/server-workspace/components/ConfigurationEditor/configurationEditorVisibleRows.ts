@@ -19,7 +19,7 @@ import {
   type IniUnsavedCounts,
 } from "./configurationEditorModel";
 
-export function buildIniFileRows(payload: ServerIniPayload | null, fileKey: IniFileKey): IniSettingReference[] {
+function buildIniFileRows(payload: ServerIniPayload | null, fileKey: IniFileKey): IniSettingReference[] {
   if (payload === null) return [];
   return parseIniRows(textForFile(payload, fileKey))
     .filter((row) => !isGameIniEngramEditorKey(fileKey, row.key))
