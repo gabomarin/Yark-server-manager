@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { extractZip } from "../backups/backup-archive";
+import { isAsaApiPluginName } from "@shared/asa-api/asa-api-plugin-name";
 import type { AsaApiStatus } from "@shared/types";
 import { asaApiDisabledPluginsDir, asaApiPluginsDir } from "./asa-api-paths";
 import { readAsaApiStatus } from "./asa-api-status";
@@ -10,7 +11,7 @@ import { readAsaApiStatus } from "./asa-api-status";
 const IGNORED_TOP_LEVEL = new Set(["__macosx", ".ds_store", "thumbs.db"]);
 
 function isSafePluginName(name: string): boolean {
-  return name.trim().length > 0 && !/[\\/]/.test(name) && !name.includes("..") && name !== "." && name !== "..";
+  return isAsaApiPluginName(name);
 }
 
 function isIgnoredTopLevelName(name: string): boolean {
@@ -80,9 +81,65 @@ async function moveDirContents(fromDir: string, toDir: string): Promise<void> {
   }
 }
 
+function errorCode(error: unknown): string {
+  if (error !== null && typeof error === "object" && "code" in error) {
+    return String(error.code);
+  }
+  return "";
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof Error && error.message.trim().length > 0) return error.message.trim();
+  const code = errorCode(error);
+  if (code.length > 0) return code;
+  return String(error);
+}
+
+/** Confirmed busy/sharing lock (any platform). */
+function isConfirmedFileLockError(error: unknown): boolean {
+  const code = errorCode(error);
+  if (code === "EBUSY") return true;
+  const message = errorDetail(error).toLowerCase();
+  return (
+    message.includes("sharing violation") ||
+    message.includes("being used by another process") ||
+    message.includes("resource busy or locked")
+  );
+}
+
+/**
+ * On Windows, Node often surfaces a loaded-DLL delete as `EPERM` / `EACCES`
+ * without a stable English string — still suggest Unload, but keep the OS detail.
+ */
+function isWindowsPossibleLockError(error: unknown): boolean {
+  if (process.platform !== "win32") return false;
+  const code = errorCode(error);
+  return code === "EPERM" || code === "EACCES";
+}
+
+async function removePluginFolderOrExplain(path: string, pluginName: string): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true });
+  } catch (error) {
+    if (isConfirmedFileLockError(error)) {
+      throw new Error(
+        `Could not replace “${pluginName}” — Windows often locks the DLL while it is loaded. Unload via RCON (or stop the server), then add the zip again.`,
+      );
+    }
+    if (isWindowsPossibleLockError(error)) {
+      throw new Error(
+        `Could not replace “${pluginName}” (${errorDetail(error)}). If the plugin is loaded, Unload via RCON (or stop the server) and try again.`,
+      );
+    }
+    throw new Error(`Could not replace “${pluginName}”: ${errorDetail(error)}`);
+  }
+}
+
 /**
  * Install an AsaApi plugin from a local zip into `ArkApi\\Plugins\\<Name>`.
  * Replaces an existing Plugins or Disabled_Plugins copy of the same name.
+ * Safe while the dedicated is running for a *new* plugin folder; replacing a
+ * loaded DLL needs Unload (or stop) first — AsaApi’s documented live update path.
  */
 export async function installAsaApiPluginFromZip(installDir: string, zipPath: string): Promise<AsaApiStatus> {
   const trimmedZip = zipPath.trim();
@@ -108,10 +165,10 @@ export async function installAsaApiPluginFromZip(installDir: string, zipPath: st
 
     await mkdir(pluginsRoot, { recursive: true });
     if (existsSync(disabledDest)) {
-      await rm(disabledDest, { recursive: true, force: true });
+      await removePluginFolderOrExplain(disabledDest, payload.pluginName);
     }
     if (existsSync(dest)) {
-      await rm(dest, { recursive: true, force: true });
+      await removePluginFolderOrExplain(dest, payload.pluginName);
     }
 
     if (payload.flatLayout) {

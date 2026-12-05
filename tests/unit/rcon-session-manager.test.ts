@@ -33,8 +33,8 @@ vi.mock("@backend/infra/rcon/rcon-client", () => ({
       }
     }
 
-    send(command: string): Promise<string> {
-      return rconMocks.send(command);
+    send(command: string, timeoutMs?: number): Promise<string> {
+      return timeoutMs === undefined ? rconMocks.send(command) : rconMocks.send(command, timeoutMs);
     }
   },
 }));

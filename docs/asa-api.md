@@ -13,8 +13,9 @@ SteamCMD sync excludes only `ShooterGame\Saved` — see
 
 ## Intent
 
-- Give operators a stop-gated Install / Remove / plugin zip flow for community
-  AsaApi under each server’s `ShooterGame\Binaries\Win64`.
+- Give operators a stop-gated Install / Remove flow for community AsaApi under
+  each server’s `ShooterGame\Binaries\Win64`, plus plugin zip add that may run
+  while the dedicated is live (then `plugins.load`).
 - Default **Load on Start** injects via `Version.dll` so Start still spawns
   `ArkAscendedServer.exe` (single game PID). Optional loader mode parks
   Version.dll and adopts the game child of `AsaApiLoader.exe`.
@@ -31,6 +32,7 @@ SteamCMD sync excludes only `ShooterGame\Saved` — see
 | Zip cache + prune                                   | `asa-api-cache.ts`                                             |
 | Disk status + plugin enable/delete + legacy migrate | `asa-api-status.ts`                                            |
 | Plugin zip install                                  | `asa-api-plugin-install.ts`                                    |
+| Live Load/Unload RCON command builder               | `src/shared/asa-api/asa-api-plugin-rcon.ts`                    |
 | Uninstall Win64 API files                           | `asa-api-uninstall.ts`                                         |
 | Spawn binary / loader adopt                         | `launch-args.ts`, `process-start.ts`, `process-manager.ts`     |
 | “Loading Ark Server API…” window poll               | `process-asa-api-loading.ts`                                   |
@@ -81,9 +83,27 @@ Workspace tab **Ark Server API** (last in the workspace row):
 3. **Load on Start** — off by default; Version.dll inject.
 4. **Use older loader instead** — optional fallback if Version.dll fails.
 5. **Plugins** — **Add plugin zip** → `ArkApi\Plugins\<Name>` (folder name matches
-   `Name.dll`). Off moves the folder to sibling `ArkApi\Disabled_Plugins\`. Trash
-   permanently deletes (confirm; server stopped). Legacy `Plugins\Name.disabled`
-   and older `Win64\Disabled_Plugins` migrate on read/toggle.
+   `Name.dll`). Allowed while the dedicated is running for a **new** folder;
+   AsaApi’s documented path is place files then `plugins.load`. Replacing an
+   already-loaded DLL needs **Unload** first (or stop) — Windows locks the file;
+   YARK surfaces that as an operator error. Off moves the folder to sibling
+   `ArkApi\Disabled_Plugins\`. Trash permanently deletes (confirm; server
+   stopped). Legacy `Plugins\Name.disabled` and older `Win64\Disabled_Plugins`
+   migrate on read/toggle.
+6. **Live Load / Unload / Reload** (#544) — separate per-row controls (not the
+   enable Switch). Available only when the server is `running` and RCON is
+   connected. Sends `plugins.load <Name>` / `plugins.unload <Name>` via the
+   existing RCON path (`onSendRcon` / `IPC.rconCommand`). `plugins.load` /
+   `plugins.unload` use a **60s** RCON response wait (DLL work exceeds the
+   default 5s). Success is confirmed from AsaApi’s reply body
+   (`Successfully loaded/unloaded plugin`; load “already loaded” counts as
+   loaded). Failed / empty replies do not flip the in-memory UI state. When the
+   plugin is assumed loaded, Load becomes **Reload** (unload, short gap, then
+   load). Unload is disabled while unloaded. After Start, enabled plugins are
+   treated as loaded until a confirmed Unload; a zip added while running is
+   treated as unloaded until Load succeeds. Does **not** move folders.
+   Disk Switch / delete stay stop-gated. No per-plugin “safe to hot-reload”
+   badge (AsaApi has no capability flag).
 
 Confirms (Remove, Clear cache, Delete plugin) use `AppPanelConfirmModal`
 (same chrome as What's new / Quit YARK).
@@ -104,17 +124,17 @@ Progress phases: `resolving` → `downloading` → `extracting` → `finishing`.
 
 ## IPC
 
-| Channel                                       | Gate         | Behavior                            |
-| --------------------------------------------- | ------------ | ----------------------------------- |
-| `servers:asa-api-status`                      | —            | Disk scan + legacy plugin migrate   |
-| `servers:asa-api-install`                     | Stop if live | Install + progress push             |
-| `servers:asa-api-uninstall`                   | Stop if live | Uninstall files; clear `useAsaApi*` |
-| `servers:asa-api-set-plugin-enabled`          | Stop if live | Move Plugins ↔ Disabled_Plugins     |
-| `servers:asa-api-delete-plugin`               | Stop if live | Permanent delete                    |
-| `servers:asa-api-add-plugin-zip`              | Stop if live | Native open dialog → extract        |
-| `servers:asa-api-open-win64` / `open-plugins` | —            | `shell.openPath`                    |
-| `servers:asa-api-clear-cache`                 | —            | Wipe `<userData>/cache/asa-api`     |
-| `push:asa-api-install-progress`               | —            | Normalized progress to all windows  |
+| Channel                                       | Gate         | Behavior                                                        |
+| --------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| `servers:asa-api-status`                      | —            | Disk scan + legacy plugin migrate                               |
+| `servers:asa-api-install`                     | Stop if live | Install + progress push                                         |
+| `servers:asa-api-uninstall`                   | Stop if live | Uninstall files; clear `useAsaApi*`                             |
+| `servers:asa-api-set-plugin-enabled`          | Stop if live | Move Plugins ↔ Disabled_Plugins                                 |
+| `servers:asa-api-delete-plugin`               | Stop if live | Permanent delete                                                |
+| `servers:asa-api-add-plugin-zip`              | —            | Native open dialog → extract (live OK; replace may need Unload) |
+| `servers:asa-api-open-win64` / `open-plugins` | —            | `shell.openPath`                                                |
+| `servers:asa-api-clear-cache`                 | —            | Wipe `<userData>/cache/asa-api`                                 |
+| `push:asa-api-install-progress`               | —            | Normalized progress to all windows                              |
 
 Live = any status with `processLive` for that server id.
 
@@ -146,11 +166,17 @@ Live = any status with `processLive` for that server id.
 
 ## Tests
 
-| File                                        | Focus                                        |
-| ------------------------------------------- | -------------------------------------------- |
-| `tests/unit/asa-api-cache.test.ts`          | Cache paths, size match, prune keep-2, clear |
-| `tests/unit/asa-api-status.test.ts`         | Inject park, plugin list / migrate / enable  |
-| `tests/unit/asa-api-plugin-install.test.ts` | Zip → Plugins folder layout                  |
+| File                                           | Focus                                        |
+| ---------------------------------------------- | -------------------------------------------- |
+| `tests/unit/asa-api-cache.test.ts`             | Cache paths, size match, prune keep-2, clear |
+| `tests/unit/asa-api-status.test.ts`            | Inject park, plugin list / migrate / enable  |
+| `tests/unit/asa-api-plugin-install.test.ts`    | Zip → Plugins folder layout                  |
+| `tests/unit/asa-api-plugin-rcon.test.ts`       | `plugins.load` / `plugins.unload` builder    |
+| `…/ServerAsaApiPanel/asaApiPanelModel.test.ts` | Live Load/Unload gate reasons                |
+
+E2E cannot hit a real AsaApi host in CI (no Version.dll / plugin DLL + dedicated
+session). Happy-path coverage is the command builder + panel gate unit tests;
+operators can confirm Load/Unload against a local running server with RCON.
 
 Process-manager / launch coverage for loader adopt and loading chrome lives with
 the broader lifecycle unit tests.

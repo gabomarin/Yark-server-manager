@@ -170,7 +170,7 @@ export class RconSessionManager extends EventEmitter {
    * Throws if the session is not connected.
    * The command is sent exactly as trimmed — no rewrite.
    */
-  async send(serverId: string, command: string): Promise<string> {
+  async send(serverId: string, command: string, options?: { timeoutMs?: number }): Promise<string> {
     const session = this.sessions.get(serverId);
     if (!session || !session.client || session.status !== "connected") {
       throw new Error(`RCON not connected for server ${serverId}`);
@@ -178,13 +178,14 @@ export class RconSessionManager extends EventEmitter {
 
     const client = session.client;
     const trimmed = command.trim();
+    const timeoutMs = options?.timeoutMs;
 
     const run = async (): Promise<string> => {
       if (session.client !== client || session.status !== "connected") {
         throw new Error(`RCON not connected for server ${serverId}`);
       }
       try {
-        const response = await client.send(trimmed);
+        const response = timeoutMs === undefined ? await client.send(trimmed) : await client.send(trimmed, timeoutMs);
         if (response.trim() === NO_CONTENT_RESPONSE) {
           return "";
         }

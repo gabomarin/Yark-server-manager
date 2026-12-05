@@ -11,12 +11,14 @@ How to bump versions and cut releases: see [docs/versioning.md](docs/versioning.
 
 ### Added
 
+- Ark Server API plugins can **Load / Unload / Reload while the server is running** via RCON (`plugins.load` / `plugins.unload`), separate from the On-for-next-Start Switch; YARK confirms AsaApi’s reply body and waits longer so DLL work does not time out at 5s (#544).
 - Configuration → INI Files can **pin** settings for quick access: a pin control on each visual row, plus a **Pinned** segment that lists those keys from GameUserSettings.ini and Game.ini together (with a GUS/Game badge). Pins are stored on this PC and apply across servers; the Pinned view is visual-only (#511).
 - **INI Files → Preview SP rates** (when single-player settings are on) shows difficulty and taming/breeding rates before Save; draft values appear only where they differ from saved (#728).
 - Shared **effective settings** engine for Single Player rate previews; the Configuration assistant Pace, Breeding, and Review steps show the INI value and a separate approx in-game rate when SP is on (including when only the SP toggle changes), highlight those rates, and note other Single Player runtime effects (#726).
 
 ### Changed
 
+- Ark Server API **Add plugin zip** works while the server is running (AsaApi’s place-then-`plugins.load` path); replacing a loaded DLL still needs Unload or a stop, and Off/delete stay stop-gated (#544).
 - Dependencies: Mantine and mantine-datatable **9.8**, Electron **43.8.13**, React **19.3**, plus electron-builder/updater and tooling patches (knip, Playwright, Prettier, TypeScript-ESLint). Theme sets **cursorType pointer** so Button/ActionIcon keep the hand cursor after Mantine 9.8 stopped hardcoding it on UnstyledButton.
 
 ## [0.28.0] - 2026-11-25
