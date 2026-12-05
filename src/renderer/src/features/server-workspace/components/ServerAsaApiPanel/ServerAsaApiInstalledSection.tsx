@@ -268,11 +268,6 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
             </ul>
           </AppSurfaceCard>
         )}
-        <Text size="xs" c="dimmed" mt={6}>
-          The switch chooses which plugins load the next time you Start. You can add a plugin zip while the server is
-          running, then use Load (RCON) to bring it in. To replace a plugin that is already loaded, Unload first (or
-          stop the server). Stop before turning a plugin off or deleting it.
-        </Text>
       </section>
 
       <DismissibleHint storageKey={ASA_API_EXPERIMENTAL_HINT_STORAGE_KEY} title="Experimental integration">
