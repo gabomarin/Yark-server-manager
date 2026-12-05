@@ -69,6 +69,8 @@ interface Props {
   onExpandAll: () => void;
   sort: IniSettingsSort;
   onSortChange: (sort: IniSettingsSort) => void;
+  /** Pinned view: search only (category/sort/collapse replaced by the pin list). */
+  pinnedMode?: boolean;
 }
 
 export function ConfigurationEditorFilterBar(props: Props): ReactElement {
@@ -84,6 +86,7 @@ export function ConfigurationEditorFilterBar(props: Props): ReactElement {
     onExpandAll,
     sort,
     onSortChange,
+    pinnedMode = false,
   } = props;
 
   return (
@@ -91,59 +94,63 @@ export function ConfigurationEditorFilterBar(props: Props): ReactElement {
       <SearchField
         className={classes.search}
         size="xs"
-        placeholder="Search settings"
-        label="Search settings"
+        placeholder={pinnedMode ? "Search pinned settings" : "Search settings"}
+        label={pinnedMode ? "Search pinned settings" : "Search settings"}
         value={search}
         onChange={onSearchChange}
       />
       <div className={classes.filterControls}>
-        <SelectField
-          className={classes.fieldControl}
-          aria-label="Filter by category"
-          leftSection={<FunnelSimple size={searchFieldIconSize("xs")} />}
-          value={filter}
-          data={categoryOptions}
-          searchable
-          allowDeselect={false}
-          nothingFoundMessage="No categories"
-          onChange={(value) => onFilterChange((value ?? "all") as IniFilterId)}
-        />
-        <SelectField
-          className={classes.fieldControl}
-          aria-label="Sort settings"
-          data-ini-settings-sort={sort}
-          leftSection={<SortAscending size={searchFieldIconSize("xs")} />}
-          value={sort}
-          data={SORT_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))}
-          allowDeselect={false}
-          renderOption={({ option }) => {
-            const choice = SORT_CHOICES.find((item) => item.value === option.value);
-            return <SortChoiceLabel label={option.label} hint={choice?.hint ?? option.label} />;
-          }}
-          onChange={(value) => {
-            if (isIniSettingsSort(value)) onSortChange(value);
-          }}
-        />
-        <div className={classes.filterActions}>
-          <Button
-            size="xs"
-            variant="default"
-            color="gray"
-            leftSection={<ArrowsInLineVertical size={14} />}
-            onClick={onCollapseAll}
-          >
-            Collapse
-          </Button>
-          <Button
-            size="xs"
-            variant="default"
-            color="gray"
-            leftSection={<ArrowsOutLineVertical size={14} />}
-            onClick={onExpandAll}
-          >
-            Expand
-          </Button>
-        </div>
+        {!pinnedMode ? (
+          <>
+            <SelectField
+              className={classes.fieldControl}
+              aria-label="Filter by category"
+              leftSection={<FunnelSimple size={searchFieldIconSize("xs")} />}
+              value={filter}
+              data={categoryOptions}
+              searchable
+              allowDeselect={false}
+              nothingFoundMessage="No categories"
+              onChange={(value) => onFilterChange((value ?? "all") as IniFilterId)}
+            />
+            <SelectField
+              className={classes.fieldControl}
+              aria-label="Sort settings"
+              data-ini-settings-sort={sort}
+              leftSection={<SortAscending size={searchFieldIconSize("xs")} />}
+              value={sort}
+              data={SORT_CHOICES.map((choice) => ({ value: choice.value, label: choice.label }))}
+              allowDeselect={false}
+              renderOption={({ option }) => {
+                const choice = SORT_CHOICES.find((item) => item.value === option.value);
+                return <SortChoiceLabel label={option.label} hint={choice?.hint ?? option.label} />;
+              }}
+              onChange={(value) => {
+                if (isIniSettingsSort(value)) onSortChange(value);
+              }}
+            />
+            <div className={classes.filterActions}>
+              <Button
+                size="xs"
+                variant="default"
+                color="gray"
+                leftSection={<ArrowsInLineVertical size={14} />}
+                onClick={onCollapseAll}
+              >
+                Collapse
+              </Button>
+              <Button
+                size="xs"
+                variant="default"
+                color="gray"
+                leftSection={<ArrowsOutLineVertical size={14} />}
+                onClick={onExpandAll}
+              >
+                Expand
+              </Button>
+            </div>
+          </>
+        ) : null}
         {dirty && (
           <Badge color="attention" variant="light" data-ini-unsaved-count={unsavedRowCount}>
             {unsavedRowCount > 0 ? `Unsaved · ${unsavedRowCount}` : "Unsaved"}

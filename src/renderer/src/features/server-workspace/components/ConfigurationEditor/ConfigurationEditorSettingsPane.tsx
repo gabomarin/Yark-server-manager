@@ -1,5 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ReactElement } from "react";
+import { Button } from "@mantine/core";
+import { PushPin } from "@phosphor-icons/react";
 import { resolveAsaUiCategory } from "@shared/asa/asa-setting-ui-categories";
+import { EmptyState } from "@ui/EmptyState/EmptyState";
 import {
   filterIniRows,
   groupSettingReferencesByFileOrder,
@@ -11,6 +14,7 @@ import {
   type IniSettingReference,
   type IniSettingsSort,
   type IniUiCategoryGroup,
+  type IniUiSectionGroup,
 } from "../../iniModel";
 import { readStoredIniSettingsSort, writeStoredIniSettingsSort } from "../../iniSettingsSort";
 import {
@@ -30,10 +34,17 @@ interface Props {
 
 export function ConfigurationEditorSettingsPane(props: Props): ReactElement {
   const { editor } = props;
+  const pinnedView = editor.iniView === "pinned";
   const [sort, setSort] = useState<IniSettingsSort>(readStoredIniSettingsSort);
   const tableSort = useDeferredValue(sort);
   const [addedRowId, setAddedRowId] = useState<string | null>(null);
-  const fileOrderSections = useMemo(() => groupSettingReferencesByFileOrder(editor.visibleRows), [editor.visibleRows]);
+  const fileOrderSections = useMemo((): IniUiSectionGroup<IniSettingReference>[] => {
+    if (pinnedView) {
+      if (editor.visibleRows.length === 0) return [];
+      return [{ section: "Pinned", label: "Pinned", rows: editor.visibleRows }];
+    }
+    return groupSettingReferencesByFileOrder(editor.visibleRows);
+  }, [pinnedView, editor.visibleRows]);
   const categoryFileGroups = useMemo(
     () => groupSettingReferencesByUiCategory(editor.visibleRows, "file"),
     [editor.visibleRows],
@@ -89,6 +100,28 @@ export function ConfigurationEditorSettingsPane(props: Props): ReactElement {
     };
   }, [addedRowId]);
 
+  const pinnedEmpty =
+    pinnedView && editor.pinnedSettings.length === 0 ? (
+      <EmptyState
+        layout="stacked"
+        icon={<PushPin size={28} />}
+        title="No pinned settings yet"
+        description="Pin rates, breeding, stack sizes, and other keys you revisit often from GameUserSettings.ini or Game.ini. Pins stay on this PC and apply to every server in the workspace."
+        action={
+          <Button size="xs" variant="default" onClick={() => editor.setIniView("gameUserSettings")}>
+            Browse GameUserSettings.ini
+          </Button>
+        }
+      />
+    ) : pinnedView && editor.visibleRows.length === 0 ? (
+      <EmptyState
+        layout="stacked"
+        icon={<PushPin size={28} />}
+        title="No pinned settings match"
+        description="Clear the search or unpin settings you no longer need."
+      />
+    ) : null;
+
   return (
     <>
       <ConfigurationEditorFilterBar
@@ -103,21 +136,24 @@ export function ConfigurationEditorSettingsPane(props: Props): ReactElement {
         onSortChange={onSortChange}
         onCollapseAll={() => collapseVisible(true)}
         onExpandAll={() => collapseVisible(false)}
+        pinnedMode={pinnedView}
       />
       <ConfigurationEditorSettingsTable
         loading={editor.loading}
         iniFile={editor.iniFile}
         fileSections={fileSections}
-        sort={tableSort}
+        sort={pinnedView ? "unsorted" : tableSort}
         groupedRows={
-          tableSort === "asInFile"
-            ? categoryFileGroups
-            : (editor.groupedRows as IniUiCategoryGroup<IniSettingReference>[])
+          pinnedView
+            ? []
+            : tableSort === "asInFile"
+              ? categoryFileGroups
+              : (editor.groupedRows as IniUiCategoryGroup<IniSettingReference>[])
         }
         fileOrderSections={fileOrderSections}
         highlightRowId={addedRowId}
         keysInSection={keysInSection}
-        onAddSetting={onAddSetting}
+        onAddSetting={pinnedView ? undefined : onAddSetting}
         collapsedSections={editor.collapsedSections}
         busy={editor.busy}
         isRowUnsaved={editor.isRowUnsaved}
@@ -128,6 +164,11 @@ export function ConfigurationEditorSettingsPane(props: Props): ReactElement {
         onResetRowToDefault={editor.resetRowToDefault}
         onRevertRowToSaved={editor.revertRowToSaved}
         onOpenAdminList={props.onOpenAdminList}
+        showFileBadge={pinnedView}
+        isSettingPinned={editor.isSettingPinned}
+        onTogglePinned={editor.toggleSettingPinned}
+        emptyContent={pinnedEmpty}
+        flatList={pinnedView}
       />
     </>
   );

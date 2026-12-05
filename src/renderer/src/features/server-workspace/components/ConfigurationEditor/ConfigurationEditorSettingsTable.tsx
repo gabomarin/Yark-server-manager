@@ -8,6 +8,7 @@ import classes from "./ConfigurationEditor.module.css";
 import {
   renderCategoryGroups,
   renderFileOrderSections,
+  renderSettingRows,
   type SettingsGroupActions,
 } from "./ConfigurationEditorSettingsGroups";
 import { IniAddSettingForm } from "./IniAddSettingForm";
@@ -33,6 +34,13 @@ interface Props {
   onResetRowToDefault: (row: IniSettingReference) => void;
   onRevertRowToSaved: (row: IniSettingReference) => void;
   onOpenAdminList?: () => void;
+  showFileBadge?: boolean;
+  isSettingPinned?: (row: IniSettingReference) => boolean;
+  onTogglePinned?: (row: IniSettingReference) => void;
+  /** Cross-file Pinned empty state (no pins yet). */
+  emptyContent?: ReactElement | null;
+  /** Skip section chrome and list rows in order (Pinned view). */
+  flatList?: boolean;
 }
 
 export function ConfigurationEditorSettingsTable(props: Props): ReactElement {
@@ -65,7 +73,17 @@ export function ConfigurationEditorSettingsTable(props: Props): ReactElement {
     onResetRowToDefault: props.onResetRowToDefault,
     onRevertRowToSaved: props.onRevertRowToSaved,
     onOpenAdminList: props.onOpenAdminList,
+    showFileBadge: props.showFileBadge,
+    isSettingPinned: props.isSettingPinned,
+    onTogglePinned: props.onTogglePinned,
   };
+  const flatRows = props.flatList === true ? props.fileOrderSections.flatMap((section) => section.rows) : null;
+  const emptyTable =
+    flatRows !== null
+      ? flatRows.length === 0
+      : props.sort === "unsorted"
+        ? props.fileOrderSections.length === 0
+        : props.groupedRows.length === 0;
 
   return (
     <>
@@ -103,15 +121,21 @@ export function ConfigurationEditorSettingsTable(props: Props): ReactElement {
             </Text>
           )}
           {!props.loading &&
-            (props.sort === "unsorted" ? props.fileOrderSections.length === 0 : props.groupedRows.length === 0) && (
+            emptyTable &&
+            (props.emptyContent ?? (
               <Text c="dimmed" p="md">
                 No settings match this filter.
               </Text>
-            )}
+            ))}
+          {!props.loading && !emptyTable && flatRows !== null && renderSettingRows(flatRows, actions)}
           {!props.loading &&
+            !emptyTable &&
+            flatRows === null &&
             props.sort === "unsorted" &&
             renderFileOrderSections(props.fileOrderSections, props.collapsedSections, actions)}
           {!props.loading &&
+            !emptyTable &&
+            flatRows === null &&
             props.sort !== "unsorted" &&
             renderCategoryGroups(props.groupedRows, props.collapsedSections, actions)}
         </div>

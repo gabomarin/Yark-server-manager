@@ -6,6 +6,7 @@ import { INI_STALE_DOCUMENT_CODE } from "@shared/ini/ini-fingerprints";
 import { buildIniSemanticOps, INI_SEMANTIC_CONFLICT_CODE } from "@shared/ini/ini-semantic-ops";
 import type { IniFileFingerprints, IniPreview, ServerIniPayload, ServerIniSnapshot } from "@shared/types";
 import { sanitizeServerIniPayload } from "../../iniModel";
+import type { IniPinnedSetting } from "../../model/iniPinnedSettings";
 import {
   restoreUnsavedTextFile,
   restoreUnsavedVisualEdits,
@@ -54,6 +55,8 @@ export async function performConfigurationEditorSave(input: {
   expectedFingerprints: IniFileFingerprints;
   /** Open view. Omitted saves every visual change, which the editor no longer does. */
   scope?: IniSaveScope;
+  /** Required when scope is `pinnedSettings` so Save only writes pinned identities. */
+  pinnedSettings?: readonly IniPinnedSetting[];
   lineEdits?: VisualLineEdits;
   /** A saved override line has no effect. Blocks Save only on Overrides. */
   engramBlocked?: boolean;
@@ -61,6 +64,7 @@ export async function performConfigurationEditorSave(input: {
   const sanitizedDraft = sanitizeServerIniPayload(input.draft);
   const sanitizedBaseline = sanitizeServerIniPayload(input.baseline);
   const lineEdits = input.lineEdits ?? EMPTY_LINE_EDITS;
+  const pinnedSettings = input.pinnedSettings ?? [];
   const resetEngrams = input.scope === undefined || input.scope === "engramOverrides";
   const resetLoot = input.scope === "loot";
   if (resetEngrams && input.engramBlocked === true) {
@@ -73,7 +77,8 @@ export async function performConfigurationEditorSave(input: {
   if (input.mode === "visual") {
     const scope = input.scope;
     const ops = buildIniSemanticOps(sanitizedBaseline, sanitizedDraft);
-    const scopedOps = scope === undefined ? ops : ops.filter((op) => semanticOpInScope(op, scope));
+    const scopedOps =
+      scope === undefined ? ops : ops.filter((op) => semanticOpInScope(op, scope, pinnedSettings));
     const engramEdits = resetEngrams ? lineEdits.engrams : [];
     const lootEdits = resetLoot ? lineEdits.crates : [];
     let result;
@@ -104,7 +109,7 @@ export async function performConfigurationEditorSave(input: {
       draftPayload:
         scope === undefined
           ? savedPayload
-          : restoreUnsavedVisualEdits(savedPayload, sanitizedBaseline, sanitizedDraft, scope),
+          : restoreUnsavedVisualEdits(savedPayload, sanitizedBaseline, sanitizedDraft, scope, pinnedSettings),
       resetEngrams,
       resetLoot,
       preview: result.data,

@@ -3,18 +3,26 @@ import { isNamedEngramEntriesKey } from "@shared/ini/engram-named-entries";
 import { isPlayerLevelEngramPointsKey } from "@shared/ini/player-level-engram-points";
 import { isSupplyCrateEntriesKey } from "@shared/ini/supply-crate-entries";
 import type { IniFileKey, ServerIniPayload } from "@shared/types";
+import { iniSemanticOpMatchesPin, type IniPinnedSetting } from "../../model/iniPinnedSettings";
 
 /** The open INI view. Save writes that file or section and leaves the others in the draft. */
 export type IniSaveScope =
-  "gameUserSettings" | "gameSettings" | "engramPoints" | "engramOverrides" | "loot" | "gameText";
+  | "gameUserSettings"
+  | "gameSettings"
+  | "engramPoints"
+  | "engramOverrides"
+  | "loot"
+  | "gameText"
+  | "pinnedSettings";
 
 export function iniSaveScope(
-  iniFile: IniFileKey,
+  iniView: IniFileKey | "pinned",
   iniMode: "visual" | "text",
   gameView: "settings" | "engrams" | "loot",
   engramPane: "overrides" | "points",
 ): IniSaveScope {
-  if (iniFile === "gameUserSettings") return "gameUserSettings";
+  if (iniView === "pinned") return "pinnedSettings";
+  if (iniView === "gameUserSettings") return "gameUserSettings";
   if (iniMode === "text") return "gameText";
   if (gameView === "settings") return "gameSettings";
   if (gameView === "loot") return "loot";
@@ -30,11 +38,21 @@ function isVisualEditorLineOp(op: IniSemanticOp): boolean {
 }
 
 /** Semantic Set/Unset rows that belong to this view. Named engram and loot lines are not semantic ops. */
-export function semanticOpInScope(op: IniSemanticOp, scope: IniSaveScope): boolean {
+export function semanticOpInScope(
+  op: IniSemanticOp,
+  scope: IniSaveScope,
+  pinnedSettings: readonly IniPinnedSetting[] = [],
+): boolean {
   if (isVisualEditorLineOp(op)) return false;
   if (scope === "gameUserSettings") return op.fileKey === "gameUserSettings";
   if (scope === "engramPoints") return isGamePointsOp(op);
   if (scope === "gameSettings") return op.fileKey === "game" && !isGamePointsOp(op);
+  if (scope === "pinnedSettings") {
+    if (!(op.fileKey === "gameUserSettings" || (op.fileKey === "game" && !isGamePointsOp(op)))) {
+      return false;
+    }
+    return iniSemanticOpMatchesPin(op, pinnedSettings);
+  }
   return false;
 }
 
@@ -63,13 +81,14 @@ export function iniViewDirty(
   draft: ServerIniPayload | null,
   engramEditCount: number,
   lootEditCount = 0,
+  pinnedSettings: readonly IniPinnedSetting[] = [],
 ): boolean {
   if (baseline === null || draft === null) return false;
   if (scope === "engramOverrides") return engramEditCount > 0;
   if (scope === "loot") return lootEditCount > 0;
   if (scope === "gameUserSettings") return draft.gameUserSettings !== baseline.gameUserSettings;
   if (scope === "gameText") return draft.game !== baseline.game;
-  return buildIniSemanticOps(baseline, draft).some((op) => semanticOpInScope(op, scope));
+  return buildIniSemanticOps(baseline, draft).some((op) => semanticOpInScope(op, scope, pinnedSettings));
 }
 
 /** Text Save writes the open file and sends the other file as last saved. */
@@ -94,9 +113,10 @@ export function restoreUnsavedVisualEdits(
   baseline: ServerIniPayload,
   draft: ServerIniPayload,
   scope: IniSaveScope,
+  pinnedSettings: readonly IniPinnedSetting[] = [],
 ): ServerIniPayload {
   const kept = buildIniSemanticOps(baseline, draft).filter((op) => {
-    if (semanticOpInScope(op, scope)) return false;
+    if (semanticOpInScope(op, scope, pinnedSettings)) return false;
     if (scope === "engramOverrides" && isNamedEngramEntriesKey(op.key) && op.fileKey === "game") {
       return false;
     }

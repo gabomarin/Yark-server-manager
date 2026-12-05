@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { Code, SquaresFour } from "@phosphor-icons/react";
 import { SegmentedControl } from "@mantine/core";
-import type { IniFileKey } from "@shared/types";
+import type { IniEditorView, IniFileKey } from "@shared/types";
 import { compactLabeledSegmentLabel, compactLabeledSegmentedRootClass } from "@ui/CompactSegmented/CompactSegmented";
 import { IniFileSegmented } from "@ui/IniFileSegmented/IniFileSegmented";
 import chrome from "@ui/IniEditorChrome/IniEditorChrome.module.css";
@@ -12,13 +12,15 @@ interface ModeOption {
 }
 
 interface Props {
-  file: IniFileKey;
-  onFileChange: (value: IniFileKey) => void;
+  file: IniEditorView;
+  onFileChange: (value: IniEditorView) => void;
   mode: string;
   onModeChange: (value: string) => void;
   modeOptions: ModeOption[];
   modeAriaLabel?: string;
   disabled?: boolean;
+  /** Workspace INI editor — adds the Pinned segment and locks mode while it is open. */
+  includePinned?: boolean;
   /** Files that still have unsaved lines. The open file does not show the dot. */
   pendingFiles?: Partial<Record<IniFileKey, boolean>>;
 }
@@ -42,19 +44,22 @@ function toModeSegmentData(options: ModeOption[]) {
  * stay aligned across viewport sizes (actions live outside this group).
  */
 export function IniEditorNav(props: Props): ReactElement {
+  const pinnedView = props.file === "pinned";
+  const modeDisabled = props.disabled === true || pinnedView;
   return (
     <div className={chrome.nav} data-ini-editor-nav>
       <IniFileSegmented
         value={props.file}
         onChange={props.onFileChange}
         disabled={props.disabled}
+        includePinned={props.includePinned}
         pending={props.pendingFiles}
       />
       <SegmentedControl
         size="xs"
         aria-label={props.modeAriaLabel ?? "INI edit mode"}
         value={props.mode}
-        disabled={props.disabled}
+        disabled={modeDisabled}
         data={toModeSegmentData(props.modeOptions)}
         className={compactLabeledSegmentedRootClass}
         onChange={props.onModeChange}

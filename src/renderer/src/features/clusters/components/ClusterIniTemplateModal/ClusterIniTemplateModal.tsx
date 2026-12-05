@@ -227,7 +227,9 @@ export function ClusterIniTemplateModal(props: Props): ReactElement {
           <div className={classes.navRow}>
             <IniEditorNav
               file={iniFile}
-              onFileChange={setIniFile}
+              onFileChange={(value) => {
+                if (value === "game" || value === "gameUserSettings") setIniFile(value);
+              }}
               mode={mode}
               onModeChange={(value) => setMode(value === "raw" ? "raw" : "visual")}
               modeOptions={[

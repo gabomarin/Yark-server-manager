@@ -1053,6 +1053,9 @@ export interface BackupCleanupResult {
 
 export type IniFileKey = "gameUserSettings" | "game";
 
+/** Workspace INI Files nav: a real file, or the cross-file Pinned view (#511). */
+export type IniEditorView = IniFileKey | "pinned";
+
 export interface IniValidationIssue {
   fileKey: IniFileKey;
   message: string;

@@ -1,5 +1,5 @@
-import { ArrowCounterClockwise, ArrowUUpLeft, ArrowSquareOut } from "@phosphor-icons/react";
-import { ActionIcon, NumberInput, Text, TextInput, Tooltip, VisuallyHidden } from "@mantine/core";
+import { ArrowCounterClockwise, ArrowUUpLeft, ArrowSquareOut, PushPin } from "@phosphor-icons/react";
+import { ActionIcon, Badge, NumberInput, Text, TextInput, Tooltip, VisuallyHidden } from "@mantine/core";
 import type { IniFileKey } from "@shared/types";
 import { consumerForSetting } from "@shared/settings/hosted-resource-consumers";
 import { HostedResourceSelector } from "@features/hosted-resources/components/HostedResourceSelector/HostedResourceSelector";
@@ -28,6 +28,10 @@ interface Props {
   /** Jump to RCON → Admins for AdminListURL (not edited in INI Files). */
   onOpenAdminList?: () => void;
   highlighted?: boolean;
+  /** Show GUS/Game badge (Pinned cross-file view). */
+  showFileBadge?: boolean;
+  pinned?: boolean;
+  onTogglePinned?: (row: IniSettingReference) => void;
 }
 
 function isAdminListUrlRow(row: IniSettingReference): boolean {
@@ -66,12 +70,16 @@ export function IniSettingRow(props: Props): ReactElement {
   const hostedResourceRow =
     hostedConsumer !== null && hostedConsumer.surface === "ini-visual" && row.fileKey === "gameUserSettings";
 
+  const pinned = props.pinned === true;
+  const pinLabel = pinned ? `Unpin ${row.key}` : `Pin ${row.key}`;
+
   return (
     <div
       className={`${classes.row}${unsaved ? ` ${classes.rowUnsaved}` : ""}${props.highlighted === true ? ` ${classes.rowJustAdded}` : ""}`}
       data-ini-row={iniRowIdentity(row.fileKey, row.section, row.key, row.occurrence)}
       data-ini-setting-key={row.key}
       data-ini-row-unsaved={unsaved ? "true" : undefined}
+      data-ini-row-pinned={pinned ? "true" : undefined}
     >
       <div>
         <GroupLabel
@@ -81,6 +89,7 @@ export function IniSettingRow(props: Props): ReactElement {
           duplicateCount={row.duplicateCount}
           occurrence={row.occurrence}
           unsaved={unsaved}
+          fileBadge={props.showFileBadge === true ? (row.fileKey === "game" ? "Game" : "GUS") : null}
         />
       </div>
       <div>
@@ -144,6 +153,19 @@ export function IniSettingRow(props: Props): ReactElement {
         </Text>
       </div>
       <div className={classes.rowActions}>
+        {props.onTogglePinned ? (
+          <Tooltip label={pinned ? "Remove from Pinned" : "Pin for quick access"}>
+            <ActionIcon
+              variant="subtle"
+              color={pinned ? "blue" : "gray"}
+              aria-label={pinLabel}
+              data-ini-row-pin
+              onClick={() => props.onTogglePinned?.(row)}
+            >
+              <PushPin size={14} weight={pinned ? "fill" : "regular"} />
+            </ActionIcon>
+          </Tooltip>
+        ) : null}
         {adminListUrl && props.onOpenAdminList ? (
           <Tooltip label="Open RCON → Admins">
             <ActionIcon variant="subtle" color="gray" aria-label="Open RCON → Admins" onClick={props.onOpenAdminList}>
@@ -191,20 +213,28 @@ function GroupLabel(props: {
   duplicateCount: number;
   occurrence: number;
   unsaved: boolean;
+  fileBadge: "GUS" | "Game" | null;
 }): ReactElement {
   return (
     <>
-      <Text fw={600} size="sm">
-        {props.label}
-        {props.unsaved ? (
-          <>
-            <Text span c="attention" fw={700} aria-hidden data-ini-row-unsaved-status>
-              {" *"}
-            </Text>
-            <VisuallyHidden>Unsaved</VisuallyHidden>
-          </>
+      <div className={classes.rowLabelTitle}>
+        {props.fileBadge !== null ? (
+          <Badge size="xs" variant="light" color="gray" data-ini-row-file-badge={props.fileBadge}>
+            {props.fileBadge}
+          </Badge>
         ) : null}
-      </Text>
+        <Text fw={600} size="sm" component="span">
+          {props.label}
+          {props.unsaved ? (
+            <>
+              <Text span c="attention" fw={700} aria-hidden data-ini-row-unsaved-status>
+                {" *"}
+              </Text>
+              <VisuallyHidden>Unsaved</VisuallyHidden>
+            </>
+          ) : null}
+        </Text>
+      </div>
       <Text c="dimmed" size="xs">
         {props.keyLabel === props.label
           ? sectionShortName(props.section)

@@ -433,6 +433,13 @@
   border-top: 1px solid color-mix(in srgb, var(--app-color-border-subtle) 68%, transparent);
 }
 
+.rowLabelTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-xxs);
+}
+
 .rowActions {
   display: flex;
   justify-content: flex-end;
