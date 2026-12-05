@@ -5,6 +5,7 @@ import { appRaisedSurfaceClass, withAppSurface } from "@ui/AppSurface/appSurface
 import { useMemo, useState, type ReactElement } from "react";
 import type { IniSettingReference, IniSettingsSort, IniUiCategoryGroup, IniUiSectionGroup } from "../../iniModel";
 import classes from "./ConfigurationEditor.module.css";
+import { isIniSettingsTableEmpty } from "./configurationEditorChrome";
 import {
   renderCategoryGroups,
   renderFileOrderSections,
@@ -43,6 +44,42 @@ interface Props {
   flatList?: boolean;
 }
 
+function SettingsTableBody(props: {
+  loading: boolean;
+  emptyTable: boolean;
+  emptyContent?: ReactElement | null;
+  flatRows: IniSettingReference[] | null;
+  sort: IniSettingsSort;
+  fileOrderSections: IniUiSectionGroup<IniSettingReference>[];
+  groupedRows: IniUiCategoryGroup<IniSettingReference>[];
+  collapsedSections: Record<string, boolean>;
+  actions: SettingsGroupActions;
+}): ReactElement {
+  if (props.loading) {
+    return (
+      <Text c="dimmed" p="md">
+        Loading INI…
+      </Text>
+    );
+  }
+  if (props.emptyTable) {
+    return (
+      props.emptyContent ?? (
+        <Text c="dimmed" p="md">
+          No settings match this filter.
+        </Text>
+      )
+    );
+  }
+  if (props.flatRows !== null) {
+    return <>{renderSettingRows(props.flatRows, props.actions)}</>;
+  }
+  if (props.sort === "unsorted") {
+    return <>{renderFileOrderSections(props.fileOrderSections, props.collapsedSections, props.actions)}</>;
+  }
+  return <>{renderCategoryGroups(props.groupedRows, props.collapsedSections, props.actions)}</>;
+}
+
 export function ConfigurationEditorSettingsTable(props: Props): ReactElement {
   const [formOpen, setFormOpen] = useState(false);
   const [draftSection, setDraftSection] = useState<string | null>(null);
@@ -78,12 +115,12 @@ export function ConfigurationEditorSettingsTable(props: Props): ReactElement {
     onTogglePinned: props.onTogglePinned,
   };
   const flatRows = props.flatList === true ? props.fileOrderSections.flatMap((section) => section.rows) : null;
-  const emptyTable =
-    flatRows !== null
-      ? flatRows.length === 0
-      : props.sort === "unsorted"
-        ? props.fileOrderSections.length === 0
-        : props.groupedRows.length === 0;
+  const emptyTable = isIniSettingsTableEmpty({
+    flatRows,
+    sort: props.sort,
+    fileOrderSections: props.fileOrderSections,
+    groupedRows: props.groupedRows,
+  });
 
   return (
     <>
@@ -115,29 +152,17 @@ export function ConfigurationEditorSettingsTable(props: Props): ReactElement {
           <span />
         </div>
         <div className={classes.tableBody} data-ini-settings-scroll>
-          {props.loading && (
-            <Text c="dimmed" p="md">
-              Loading INI…
-            </Text>
-          )}
-          {!props.loading &&
-            emptyTable &&
-            (props.emptyContent ?? (
-              <Text c="dimmed" p="md">
-                No settings match this filter.
-              </Text>
-            ))}
-          {!props.loading && !emptyTable && flatRows !== null && renderSettingRows(flatRows, actions)}
-          {!props.loading &&
-            !emptyTable &&
-            flatRows === null &&
-            props.sort === "unsorted" &&
-            renderFileOrderSections(props.fileOrderSections, props.collapsedSections, actions)}
-          {!props.loading &&
-            !emptyTable &&
-            flatRows === null &&
-            props.sort !== "unsorted" &&
-            renderCategoryGroups(props.groupedRows, props.collapsedSections, actions)}
+          <SettingsTableBody
+            loading={props.loading}
+            emptyTable={emptyTable}
+            emptyContent={props.emptyContent}
+            flatRows={flatRows}
+            sort={props.sort}
+            fileOrderSections={props.fileOrderSections}
+            groupedRows={props.groupedRows}
+            collapsedSections={props.collapsedSections}
+            actions={actions}
+          />
         </div>
       </div>
     </>

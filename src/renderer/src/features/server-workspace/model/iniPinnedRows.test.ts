@@ -56,3 +56,28 @@ describe("isPinnedStubUnsaved", () => {
     expect(isPinnedStubUnsaved({ value: "1" }, true)).toBe(false);
   });
 });
+
+describe("valueHint reconciliation", () => {
+  it("re-finds a duplicate after occurrence shift using valueHint", () => {
+    const rows = resolvePinnedIniRows(
+      [
+        {
+          fileKey: "gameUserSettings",
+          section: "ServerSettings",
+          key: "XPMultiplier",
+          occurrence: 0,
+          valueHint: "keep-me",
+        },
+      ],
+      {
+        gameUserSettings: "[ServerSettings]\nXPMultiplier=new-first\nXPMultiplier=keep-me\n",
+        game: "",
+      },
+    );
+    expect(rows[0]).toMatchObject({
+      key: "XPMultiplier",
+      value: "keep-me",
+      occurrence: 1,
+    });
+  });
+});

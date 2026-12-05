@@ -100,8 +100,9 @@ export function ConfigurationEditorSettingsPane(props: Props): ReactElement {
     };
   }, [addedRowId]);
 
-  const pinnedEmpty =
-    pinnedView && editor.pinnedSettings.length === 0 ? (
+  let pinnedEmpty: ReactElement | null = null;
+  if (pinnedView && editor.pinnedSettings.length === 0) {
+    pinnedEmpty = (
       <EmptyState
         layout="stacked"
         icon={<PushPin size={28} />}
@@ -113,14 +114,17 @@ export function ConfigurationEditorSettingsPane(props: Props): ReactElement {
           </Button>
         }
       />
-    ) : pinnedView && editor.visibleRows.length === 0 ? (
+    );
+  } else if (pinnedView && editor.visibleRows.length === 0) {
+    pinnedEmpty = (
       <EmptyState
         layout="stacked"
         icon={<PushPin size={28} />}
         title="No pinned settings match"
         description="Clear the search or unpin settings you no longer need."
       />
-    ) : null;
+    );
+  }
 
   return (
     <>

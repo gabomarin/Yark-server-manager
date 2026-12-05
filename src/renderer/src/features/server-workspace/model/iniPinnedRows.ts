@@ -12,6 +12,42 @@ function skipEngramEditorKey(fileKey: IniFileKey, key: string): boolean {
   );
 }
 
+function groupKey(fileKey: IniFileKey, section: string, key: string): string {
+  return `${fileKey}\u001f${section}\u001f${key}`.toLowerCase();
+}
+
+/**
+ * Pick the live row for a pin. Prefer exact occurrence; if that slot moved or the
+ * value no longer matches `valueHint`, re-find by value among the same section+key.
+ */
+function reconcilePinnedIniRow(
+  pin: IniPinnedSetting,
+  byIdentity: ReadonlyMap<string, IniSettingReference>,
+  byGroup: ReadonlyMap<string, IniSettingReference[]>,
+): IniSettingReference {
+  const exact = byIdentity.get(iniPinnedIdentity(pin));
+  const hint = pin.valueHint;
+  if (exact !== undefined && (hint === undefined || exact.value === hint)) {
+    return exact;
+  }
+
+  const group = byGroup.get(groupKey(pin.fileKey, pin.section, pin.key)) ?? [];
+  if (hint !== undefined) {
+    const byValue = group.find((row) => row.value === hint);
+    if (byValue !== undefined) return byValue;
+  }
+  if (exact !== undefined) return exact;
+
+  return {
+    fileKey: pin.fileKey,
+    section: pin.section,
+    key: pin.key,
+    value: "",
+    occurrence: pin.occurrence,
+    duplicateCount: 1,
+  };
+}
+
 /**
  * Resolve global pins against the current server draft.
  * Missing keys still appear with an empty value ("Not set" in the row UI).
@@ -21,6 +57,7 @@ export function resolvePinnedIniRows(
   payload: ServerIniPayload | null,
 ): IniSettingReference[] {
   const byIdentity = new Map<string, IniSettingReference>();
+  const byGroup = new Map<string, IniSettingReference[]>();
   if (payload !== null) {
     for (const fileKey of ["gameUserSettings", "game"] as const) {
       const text = fileKey === "gameUserSettings" ? payload.gameUserSettings : payload.game;
@@ -28,6 +65,10 @@ export function resolvePinnedIniRows(
         if (skipEngramEditorKey(fileKey, row.key)) continue;
         const ref: IniSettingReference = { ...row, fileKey };
         byIdentity.set(iniPinnedIdentity(ref), ref);
+        const gk = groupKey(fileKey, row.section, row.key);
+        const list = byGroup.get(gk) ?? [];
+        list.push(ref);
+        byGroup.set(gk, list);
       }
     }
   }
@@ -35,21 +76,31 @@ export function resolvePinnedIniRows(
   const out: IniSettingReference[] = [];
   for (const pin of pins) {
     if (skipEngramEditorKey(pin.fileKey, pin.key)) continue;
-    const found = byIdentity.get(iniPinnedIdentity(pin));
-    if (found !== undefined) {
-      out.push(found);
-      continue;
-    }
-    out.push({
+    out.push(reconcilePinnedIniRow(pin, byIdentity, byGroup));
+  }
+  return out;
+}
+
+/** Pins with occurrences reconciled to the live draft (for Save scope matching). */
+export function reconcileIniPinnedSettings(
+  pins: readonly IniPinnedSetting[],
+  payload: ServerIniPayload | null,
+): IniPinnedSetting[] {
+  const rows = resolvePinnedIniRows(pins, payload);
+  return pins.map((pin, index) => {
+    const row = rows[index];
+    if (row === undefined || skipEngramEditorKey(pin.fileKey, pin.key)) return pin;
+    if (row.value.trim().length === 0 && row.occurrence === pin.occurrence) return pin;
+    const valueHint = pin.valueHint ?? (row.value.trim().length > 0 ? row.value : undefined);
+    const next: IniPinnedSetting = {
       fileKey: pin.fileKey,
       section: pin.section,
       key: pin.key,
-      value: "",
-      occurrence: pin.occurrence,
-      duplicateCount: 1,
-    });
-  }
-  return out;
+      occurrence: row.occurrence,
+    };
+    if (valueHint !== undefined) next.valueHint = valueHint;
+    return next;
+  });
 }
 
 /** Stub pin rows (absent from the draft) are unsaved only after the operator sets a value. */

@@ -21,3 +21,20 @@ export function configurationEditorSubtitle(pinnedView: boolean, visualMode: boo
   if (visualMode) return "Edit {fileLabel} with visual controls and direct file access.";
   return "Direct editing of {fileLabel}. Useful for comparing or pasting blocks between servers.";
 }
+
+export function configurationEditorFileLabel(pinnedView: boolean, iniFile: "gameUserSettings" | "game"): string {
+  if (pinnedView) return "Pinned settings";
+  if (iniFile === "game") return "Game.ini";
+  return "GameUserSettings.ini";
+}
+
+export function isIniSettingsTableEmpty(input: {
+  flatRows: readonly unknown[] | null;
+  sort: "unsorted" | "asInFile" | "alphabetical";
+  fileOrderSections: readonly unknown[];
+  groupedRows: readonly unknown[];
+}): boolean {
+  if (input.flatRows !== null) return input.flatRows.length === 0;
+  if (input.sort === "unsorted") return input.fileOrderSections.length === 0;
+  return input.groupedRows.length === 0;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { modals } from "@mantine/modals";
 import type { ConflictKeepSide, IniConflictOccurrence } from "@shared/ini/ini-conflict";
 import { visualLineEditsPending } from "@shared/ini/visual-line-edits";
@@ -15,20 +15,15 @@ import {
   type IniFilterId,
   type IniSettingReference,
 } from "../../iniModel";
-import {
-  getIniPinnedSettingsSnapshot,
-  isIniSettingPinned,
-  subscribeIniPinnedSettings,
-  toggleIniPinnedSetting,
-  writeIniPinnedSettings,
-} from "../../model/iniPinnedSettings";
 import { applyIniEditorValueWrite } from "../../model/iniPinnedWrite";
 import { applyIniRowRevertToPayload, iniPayloadsDirty, lookupMatchedBaselineValue } from "./configurationEditorModel";
+import { configurationEditorFileLabel } from "./configurationEditorChrome";
 import { applyEditorConflictChoices } from "./configurationEditorConflict";
 import { runConfigurationEditorSaveFlow } from "./configurationEditorSaveFlow";
 import { toggleCollapsedSection } from "./configurationEditorSections";
 import type { ConfigurationEditorApi, UseConfigurationEditorOptions } from "./configurationEditorTypes";
 import { useConfigurationEditorDiskSync } from "./useConfigurationEditorDiskSync";
+import { useIniPinnedEditorState } from "./useIniPinnedEditorState";
 import {
   buildIniCategoryOptions,
   buildIniDraftRowIds,
@@ -57,7 +52,15 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
   const [iniView, setIniViewState] = useState<IniEditorView>("gameUserSettings");
   const [lastIniFile, setLastIniFile] = useState<IniFileKey>("gameUserSettings");
   const [iniMode, setIniModeState] = useState<"visual" | "text">("visual");
-  const pinnedSettings = useSyncExternalStore(subscribeIniPinnedSettings, getIniPinnedSettingsSnapshot, () => []);
+  const {
+    pinnedSettings,
+    clearPinRemapDraft,
+    applyPinRemap,
+    isSettingPinned,
+    toggleSettingPinned,
+    pinsForSave,
+    commitPinRemapsOnSave,
+  } = useIniPinnedEditorState();
   const onDirtyChangeRef = useRef(options.onDirtyChange);
   const iniFile: IniFileKey = iniView === "pinned" ? lastIniFile : iniView;
   const setIniView = (view: IniEditorView): void => {
@@ -158,6 +161,7 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
     setPayload(sanitized);
     setBaseline(sanitized);
     setPreview(null);
+    clearPinRemapDraft();
     diskSync.clearExternalChangeFlags();
     options.onEngramDraftsReset?.();
     publishDirty(sanitized, sanitized);
@@ -203,7 +207,7 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
 
   const updateValue = (fileKey: IniFileKey, rowSection: string, key: string, value: string, occurrence = 0) => {
     if (payload === null) return;
-    const nextPayload = applyIniEditorValueWrite({
+    const written = applyIniEditorValueWrite({
       payload,
       fileKey,
       section: rowSection,
@@ -213,8 +217,11 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
       pinnedView,
       pinnedSettings,
     });
-    setPayload(nextPayload);
-    publishDirty(nextPayload, baseline);
+    if (written.pinRemap !== undefined) {
+      applyPinRemap(written.pinRemap);
+    }
+    setPayload(written.payload);
+    publishDirty(written.payload, baseline);
     setPreview(null);
   };
 
@@ -222,6 +229,7 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
     if (baseline === null) return;
     const nextPayload = sanitizeServerIniPayload(baseline);
     setPayload(nextPayload);
+    clearPinRemapDraft();
     options.onEngramDraftsReset?.();
     publishDirty(nextPayload, baseline);
     setPreview(null);
@@ -282,10 +290,6 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
     matchIndex === null
       ? null
       : lookupMatchedBaselineValue(matchIndex, row.fileKey, row.section, row.key, row.occurrence);
-  const isSettingPinned = (row: IniSettingReference): boolean => isIniSettingPinned(pinnedSettings, row);
-  const toggleSettingPinned = (row: IniSettingReference): void => {
-    writeIniPinnedSettings(toggleIniPinnedSetting(pinnedSettings, row));
-  };
 
   const toggleSection = (sectionName: string) => {
     setCollapsedSections((prev) => toggleCollapsedSection(prev, sectionName));
@@ -293,14 +297,15 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
 
   const saveIni = async (): Promise<boolean> => {
     if (payload === null || snapshot === null || baseline === null) return false;
-    return runConfigurationEditorSaveFlow({
+    const reconciledPins = pinsForSave(payload);
+    const saved = await runConfigurationEditorSaveFlow({
       serverId,
       mode: iniMode,
       payload,
       baseline,
       snapshot,
       scope: options.saveScopeRef?.current,
-      pinnedSettings,
+      pinnedSettings: reconciledPins,
       lineEdits: options.engramEditsRef?.current,
       engramBlocked: options.engramBlockedRef?.current === true,
       setBusy,
@@ -316,6 +321,10 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
       publishDirty,
       onEngramDraftsReset: options.onEngramDraftsReset,
     });
+    if (saved) {
+      commitPinRemapsOnSave(reconciledPins);
+    }
+    return saved;
   };
 
   const saveIniRef = useRef(saveIni);
@@ -350,7 +359,7 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
       : activeFileKey === "game"
         ? snapshot.gameIniPath
         : snapshot.gameUserSettingsPath;
-  const fileLabel = pinnedView ? "Pinned settings" : activeFileKey === "game" ? "Game.ini" : "GameUserSettings.ini";
+  const fileLabel = configurationEditorFileLabel(pinnedView, activeFileKey);
 
   const publishPayloadChange = (nextPayload: ServerIniPayload) => {
     setPayload(nextPayload);

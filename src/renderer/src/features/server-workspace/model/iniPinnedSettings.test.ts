@@ -63,6 +63,37 @@ describe("normalizeIniPinnedSettings", () => {
     expect(next[0]?.key).toBe("Key0");
     expect(next[INI_PINNED_MAX - 1]?.key).toBe(`Key${INI_PINNED_MAX - 1}`);
   });
+
+  it("returns an empty list for a non-positive cap", () => {
+    expect(
+      normalizeIniPinnedSettings(
+        [{ fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 }],
+        0,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps valueHint when present", () => {
+    expect(
+      normalizeIniPinnedSettings([
+        {
+          fileKey: "gameUserSettings",
+          section: "ServerSettings",
+          key: "XPMultiplier",
+          occurrence: 0,
+          valueHint: "2.0",
+        },
+      ]),
+    ).toEqual([
+      {
+        fileKey: "gameUserSettings",
+        section: "ServerSettings",
+        key: "XPMultiplier",
+        occurrence: 0,
+        valueHint: "2.0",
+      },
+    ]);
+  });
 });
 
 describe("toggleIniPinnedSetting", () => {
@@ -72,9 +103,16 @@ describe("toggleIniPinnedSetting", () => {
       section: "ServerSettings",
       key: "XPMultiplier",
       occurrence: 0,
+      value: "2.0",
     });
     expect(first).toEqual([
-      { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
+      {
+        fileKey: "gameUserSettings",
+        section: "ServerSettings",
+        key: "XPMultiplier",
+        occurrence: 0,
+        valueHint: "2.0",
+      },
     ]);
 
     const second = toggleIniPinnedSetting(first, {
@@ -85,7 +123,13 @@ describe("toggleIniPinnedSetting", () => {
     });
     expect(second).toEqual([
       { fileKey: "game", section: "ServerSettings", key: "HarvestAmountMultiplier", occurrence: 0 },
-      { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
+      {
+        fileKey: "gameUserSettings",
+        section: "ServerSettings",
+        key: "XPMultiplier",
+        occurrence: 0,
+        valueHint: "2.0",
+      },
     ]);
 
     const unpinned = toggleIniPinnedSetting(second, {
@@ -95,7 +139,13 @@ describe("toggleIniPinnedSetting", () => {
       occurrence: 0,
     });
     expect(unpinned).toEqual([
-      { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
+      {
+        fileKey: "gameUserSettings",
+        section: "ServerSettings",
+        key: "XPMultiplier",
+        occurrence: 0,
+        valueHint: "2.0",
+      },
     ]);
   });
 

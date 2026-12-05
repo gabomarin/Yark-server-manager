@@ -69,7 +69,7 @@ export interface ConfigurationEditorApi {
   fileLabel: string;
   filePath: string | null;
   /** Global pin list (localStorage). */
-  pinnedSettings: IniPinnedSetting[];
+  pinnedSettings: readonly IniPinnedSetting[];
   isSettingPinned: (row: IniSettingReference) => boolean;
   toggleSettingPinned: (row: IniSettingReference) => void;
   isRowUnsaved: (row: IniSettingReference) => boolean;

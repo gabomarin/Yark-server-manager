@@ -2,7 +2,7 @@ import type { IniFileKey, ServerIniPayload } from "@shared/types";
 import { getIniTextValueAt } from "@shared/ini/ini-semantic-ops";
 import { appendIniTextValue } from "@shared/ini/ini-text";
 import { setIniValue, textForFile, withFileText } from "../iniModel";
-import { remapIniPinnedOccurrence, writeIniPinnedSettings, type IniPinnedSetting } from "./iniPinnedSettings";
+import { iniPinnedIdentity, type IniPinnedSetting } from "./iniPinnedSettings";
 
 export type IniPinnedWriteResult = {
   nextText: string;
@@ -13,7 +13,7 @@ export type IniPinnedWriteResult = {
 /**
  * Write a value for a possibly-missing pin occurrence.
  * `setIniValue` only inserts at occurrence 0; higher missing occurrences append
- * (and the caller should remap the stored pin to `writtenOccurrence`).
+ * (and the caller should remap the pin draft to `writtenOccurrence` until Save).
  */
 export function writeIniPinnedValue(
   text: string,
@@ -41,7 +41,19 @@ export function writeIniPinnedValue(
   return { nextText, writtenOccurrence: Math.max(0, writtenOccurrence - 1) };
 }
 
-/** Apply a visual-row edit; remap pins when a missing duplicate had to insert/append. */
+export type IniPinRemap = {
+  originalIdentity: string;
+  occurrence: number;
+  valueHint: string;
+};
+
+export type IniEditorValueWriteResult = {
+  payload: ServerIniPayload;
+  /** Present when a pinned stub wrote at a different occurrence than the pin identity. */
+  pinRemap?: IniPinRemap;
+};
+
+/** Apply a visual-row edit. Pin remaps stay draft-local (caller merges until Save/Discard). */
 export function applyIniEditorValueWrite(input: {
   payload: ServerIniPayload;
   fileKey: IniFileKey;
@@ -51,7 +63,7 @@ export function applyIniEditorValueWrite(input: {
   occurrence: number;
   pinnedView: boolean;
   pinnedSettings: readonly IniPinnedSetting[];
-}): ServerIniPayload {
+}): IniEditorValueWriteResult {
   const currentText = textForFile(input.payload, input.fileKey);
   const written = input.pinnedView
     ? writeIniPinnedValue(currentText, input.section, input.key, input.value, input.occurrence)
@@ -59,19 +71,28 @@ export function applyIniEditorValueWrite(input: {
         nextText: setIniValue(currentText, input.section, input.key, input.value, input.occurrence),
         writtenOccurrence: input.occurrence,
       };
-  if (input.pinnedView && written.writtenOccurrence !== input.occurrence) {
-    writeIniPinnedSettings(
-      remapIniPinnedOccurrence(
-        input.pinnedSettings,
-        {
-          fileKey: input.fileKey,
-          section: input.section,
-          key: input.key,
-          occurrence: input.occurrence,
-        },
-        written.writtenOccurrence,
-      ),
-    );
+  const payload = withFileText(input.payload, input.fileKey, written.nextText);
+  if (!input.pinnedView || written.writtenOccurrence === input.occurrence) {
+    return { payload };
   }
-  return withFileText(input.payload, input.fileKey, written.nextText);
+  const original = input.pinnedSettings.find(
+    (pin) =>
+      iniPinnedIdentity(pin) ===
+      iniPinnedIdentity({
+        fileKey: input.fileKey,
+        section: input.section,
+        key: input.key,
+        occurrence: input.occurrence,
+      }),
+  );
+  const originalIdentity = original !== undefined ? iniPinnedIdentity(original) : null;
+  if (originalIdentity === null) return { payload };
+  return {
+    payload,
+    pinRemap: {
+      originalIdentity,
+      occurrence: written.writtenOccurrence,
+      valueHint: input.value,
+    },
+  };
 }

@@ -6,12 +6,20 @@ export const INI_PINNED_STORAGE_KEY = "yark.iniPinned.v1";
 /** Soft cap so the Pinned view stays scannable. */
 export const INI_PINNED_MAX = 40;
 
+/** Stable empty list for `useSyncExternalStore` getServerSnapshot. */
+export const EMPTY_INI_PINNED_SETTINGS: readonly IniPinnedSetting[] = [];
+
 export type IniPinnedSetting = {
   fileKey: IniFileKey;
   section: string;
   key: string;
   /** 0-based duplicate index within the same section+key (matches iniModel). */
   occurrence: number;
+  /**
+   * Value when the operator pinned the row. Used to re-find the duplicate after
+   * inserts/removes shift occurrence indexes.
+   */
+  valueHint?: string;
 };
 
 function isIniFileKey(value: string): value is IniFileKey {
@@ -25,36 +33,41 @@ export function iniPinnedIdentity(pin: Pick<IniPinnedSetting, "fileKey" | "secti
 function isPinnedSetting(value: unknown): value is IniPinnedSetting {
   if (value === null || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
-  return (
-    isIniFileKey(String(row.fileKey ?? "")) &&
-    typeof row.section === "string" &&
-    row.section.trim().length > 0 &&
-    typeof row.key === "string" &&
-    row.key.trim().length > 0 &&
-    typeof row.occurrence === "number" &&
-    Number.isInteger(row.occurrence) &&
-    row.occurrence >= 0
-  );
+  if (
+    !isIniFileKey(String(row.fileKey ?? "")) ||
+    typeof row.section !== "string" ||
+    row.section.trim().length === 0 ||
+    typeof row.key !== "string" ||
+    row.key.trim().length === 0 ||
+    typeof row.occurrence !== "number" ||
+    !Number.isInteger(row.occurrence) ||
+    row.occurrence < 0
+  ) {
+    return false;
+  }
+  if (row.valueHint !== undefined && typeof row.valueHint !== "string") return false;
+  return true;
 }
 
 /** Parse and normalize a stored pin list (newest first, deduped, capped). */
 export function normalizeIniPinnedSettings(raw: unknown, max = INI_PINNED_MAX): IniPinnedSetting[] {
-  if (!Array.isArray(raw)) return [];
+  if (!Array.isArray(raw) || max <= 0) return [];
   const seen = new Set<string>();
   const out: IniPinnedSetting[] = [];
   for (const item of raw) {
     if (!isPinnedSetting(item)) continue;
+    if (out.length >= max) break;
     const next: IniPinnedSetting = {
       fileKey: item.fileKey,
       section: item.section.trim(),
       key: item.key.trim(),
       occurrence: item.occurrence,
+      ...(item.valueHint !== undefined ? { valueHint: item.valueHint } : {}),
     };
     const id = iniPinnedIdentity(next);
     if (seen.has(id)) continue;
     seen.add(id);
     out.push(next);
-    if (out.length >= max) break;
   }
   return out;
 }
@@ -70,11 +83,18 @@ export function readIniPinnedSettings(): IniPinnedSetting[] {
   }
 }
 
-export function writeIniPinnedSettings(pins: IniPinnedSetting[]): void {
-  if (typeof window === "undefined") return;
+/** Persist pins. Returns false when storage is unavailable (quota / SecurityError). */
+export function writeIniPinnedSettings(pins: readonly IniPinnedSetting[]): boolean {
+  if (typeof window === "undefined") return false;
   const next = normalizeIniPinnedSettings(pins);
-  window.localStorage.setItem(INI_PINNED_STORAGE_KEY, JSON.stringify(next));
-  emitIniPinnedChange();
+  try {
+    window.localStorage.setItem(INI_PINNED_STORAGE_KEY, JSON.stringify(next));
+    emitIniPinnedChange();
+    return true;
+  } catch {
+    emitIniPinnedChange();
+    return false;
+  }
 }
 
 export function isIniSettingPinned(
@@ -85,13 +105,17 @@ export function isIniSettingPinned(
   return pins.some((pin) => iniPinnedIdentity(pin) === id);
 }
 
+export type IniPinToggleTarget = Pick<IniPinnedSetting, "fileKey" | "section" | "key" | "occurrence"> & {
+  value?: string;
+};
+
 /**
  * Toggle a pin. New pins move to the front; unpin removes. Cap drops the oldest.
  * Returns the next list.
  */
 export function toggleIniPinnedSetting(
   pins: readonly IniPinnedSetting[],
-  target: Pick<IniPinnedSetting, "fileKey" | "section" | "key" | "occurrence">,
+  target: IniPinToggleTarget,
 ): IniPinnedSetting[] {
   const id = iniPinnedIdentity(target);
   if (pins.some((pin) => iniPinnedIdentity(pin) === id)) {
@@ -102,30 +126,56 @@ export function toggleIniPinnedSetting(
     section: target.section.trim(),
     key: target.key.trim(),
     occurrence: target.occurrence,
+    ...(target.value !== undefined ? { valueHint: target.value } : {}),
   };
   return normalizeIniPinnedSettings([next, ...pins]);
 }
 
 /**
  * After a missing duplicate pin is written at a different occurrence (insert/append),
- * retarget the stored pin so Unpin / Save scope stay aligned.
+ * retarget the pin so Unpin / Save scope stay aligned. Prefer applying this to a
+ * draft override list until Save — do not persist until the draft is kept.
  */
 export function remapIniPinnedOccurrence(
   pins: readonly IniPinnedSetting[],
   target: Pick<IniPinnedSetting, "fileKey" | "section" | "key" | "occurrence">,
   nextOccurrence: number,
+  nextValueHint?: string,
 ): IniPinnedSetting[] {
   if (!Number.isInteger(nextOccurrence) || nextOccurrence < 0 || target.occurrence === nextOccurrence) {
     return normalizeIniPinnedSettings(pins);
   }
   const id = iniPinnedIdentity(target);
   return normalizeIniPinnedSettings(
-    pins.map((pin) =>
-      iniPinnedIdentity(pin) === id
-        ? { fileKey: pin.fileKey, section: pin.section, key: pin.key, occurrence: nextOccurrence }
-        : pin,
-    ),
+    pins.map((pin) => {
+      if (iniPinnedIdentity(pin) !== id) return pin;
+      const valueHint = nextValueHint ?? pin.valueHint;
+      const next: IniPinnedSetting = {
+        fileKey: pin.fileKey,
+        section: pin.section,
+        key: pin.key,
+        occurrence: nextOccurrence,
+      };
+      if (valueHint !== undefined) next.valueHint = valueHint;
+      return next;
+    }),
   );
+}
+
+/** Apply session occurrence overrides (draft remaps) onto the persisted pin list. */
+export function applyIniPinnedOccurrenceDraft(
+  pins: readonly IniPinnedSetting[],
+  draft: Readonly<Record<string, { occurrence: number; valueHint?: string }>>,
+): IniPinnedSetting[] {
+  const entries = Object.entries(draft);
+  if (entries.length === 0) return [...pins];
+  let next = [...pins];
+  for (const [id, remap] of entries) {
+    const current = next.find((pin) => iniPinnedIdentity(pin) === id);
+    if (current === undefined) continue;
+    next = remapIniPinnedOccurrence(next, current, remap.occurrence, remap.valueHint);
+  }
+  return next;
 }
 
 /** True when a semantic op targets a pinned identity (Pinned Save scope). */
@@ -140,6 +190,7 @@ export function iniSemanticOpMatchesPin(
 type Listener = () => void;
 const listeners = new Set<Listener>();
 let snapshot: IniPinnedSetting[] | null = null;
+let storageListening = false;
 
 function emitIniPinnedChange(): void {
   snapshot = null;
@@ -148,7 +199,20 @@ function emitIniPinnedChange(): void {
   }
 }
 
+function onWindowStorage(event: StorageEvent): void {
+  if (event.storageArea !== window.localStorage) return;
+  if (event.key !== null && event.key !== INI_PINNED_STORAGE_KEY) return;
+  emitIniPinnedChange();
+}
+
+function ensureStorageListener(): void {
+  if (storageListening || typeof window === "undefined") return;
+  window.addEventListener("storage", onWindowStorage);
+  storageListening = true;
+}
+
 export function subscribeIniPinnedSettings(listener: Listener): () => void {
+  ensureStorageListener();
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
