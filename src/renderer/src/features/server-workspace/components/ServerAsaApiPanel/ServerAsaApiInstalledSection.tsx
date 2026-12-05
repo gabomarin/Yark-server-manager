@@ -269,8 +269,9 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
           </AppSurfaceCard>
         )}
         <Text size="xs" c="dimmed" mt={6}>
-          The switch chooses which plugins load the next time you Start. Use the icons to load, unload, or reload while
-          the server is running (RCON). Stop the server before adding a zip, turning a plugin off, or deleting it.
+          The switch chooses which plugins load the next time you Start. You can add a plugin zip while the server is
+          running, then use Load (RCON) to bring it in. To replace a plugin that is already loaded, Unload first (or
+          stop the server). Stop before turning a plugin off or deleting it.
         </Text>
       </section>
 

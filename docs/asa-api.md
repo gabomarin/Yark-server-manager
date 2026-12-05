@@ -13,8 +13,9 @@ SteamCMD sync excludes only `ShooterGame\Saved` — see
 
 ## Intent
 
-- Give operators a stop-gated Install / Remove / plugin zip flow for community
-  AsaApi under each server’s `ShooterGame\Binaries\Win64`.
+- Give operators a stop-gated Install / Remove flow for community AsaApi under
+  each server’s `ShooterGame\Binaries\Win64`, plus plugin zip add that may run
+  while the dedicated is live (then `plugins.load`).
 - Default **Load on Start** injects via `Version.dll` so Start still spawns
   `ArkAscendedServer.exe` (single game PID). Optional loader mode parks
   Version.dll and adopts the game child of `AsaApiLoader.exe`.
@@ -82,9 +83,13 @@ Workspace tab **Ark Server API** (last in the workspace row):
 3. **Load on Start** — off by default; Version.dll inject.
 4. **Use older loader instead** — optional fallback if Version.dll fails.
 5. **Plugins** — **Add plugin zip** → `ArkApi\Plugins\<Name>` (folder name matches
-   `Name.dll`). Off moves the folder to sibling `ArkApi\Disabled_Plugins\`. Trash
-   permanently deletes (confirm; server stopped). Legacy `Plugins\Name.disabled`
-   and older `Win64\Disabled_Plugins` migrate on read/toggle.
+   `Name.dll`). Allowed while the dedicated is running for a **new** folder;
+   AsaApi’s documented path is place files then `plugins.load`. Replacing an
+   already-loaded DLL needs **Unload** first (or stop) — Windows locks the file;
+   YARK surfaces that as an operator error. Off moves the folder to sibling
+   `ArkApi\Disabled_Plugins\`. Trash permanently deletes (confirm; server
+   stopped). Legacy `Plugins\Name.disabled` and older `Win64\Disabled_Plugins`
+   migrate on read/toggle.
 6. **Live Load / Unload / Reload** (#544) — separate per-row controls (not the
    enable Switch). Available only when the server is `running` and RCON is
    connected. Sends `plugins.load <Name>` / `plugins.unload <Name>` via the
@@ -95,9 +100,10 @@ Workspace tab **Ark Server API** (last in the workspace row):
    loaded). Failed / empty replies do not flip the in-memory UI state. When the
    plugin is assumed loaded, Load becomes **Reload** (unload, short gap, then
    load). Unload is disabled while unloaded. After Start, enabled plugins are
-   treated as loaded until a confirmed Unload. Does **not** move folders.
-   Disk Switch / add zip / delete stay stop-gated. No per-plugin “safe to
-   hot-reload” badge (AsaApi has no capability flag).
+   treated as loaded until a confirmed Unload; a zip added while running is
+   treated as unloaded until Load succeeds. Does **not** move folders.
+   Disk Switch / delete stay stop-gated. No per-plugin “safe to hot-reload”
+   badge (AsaApi has no capability flag).
 
 Confirms (Remove, Clear cache, Delete plugin) use `AppPanelConfirmModal`
 (same chrome as What's new / Quit YARK).
@@ -125,7 +131,7 @@ Progress phases: `resolving` → `downloading` → `extracting` → `finishing`.
 | `servers:asa-api-uninstall`                   | Stop if live | Uninstall files; clear `useAsaApi*` |
 | `servers:asa-api-set-plugin-enabled`          | Stop if live | Move Plugins ↔ Disabled_Plugins     |
 | `servers:asa-api-delete-plugin`               | Stop if live | Permanent delete                    |
-| `servers:asa-api-add-plugin-zip`              | Stop if live | Native open dialog → extract        |
+| `servers:asa-api-add-plugin-zip`              | —            | Native open dialog → extract (live OK; replace may need Unload) |
 | `servers:asa-api-open-win64` / `open-plugins` | —            | `shell.openPath`                    |
 | `servers:asa-api-clear-cache`                 | —            | Wipe `<userData>/cache/asa-api`     |
 | `push:asa-api-install-progress`               | —            | Normalized progress to all windows  |

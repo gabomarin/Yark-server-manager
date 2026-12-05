@@ -286,6 +286,9 @@ export function useServerAsaApiPanel(
   };
 
   const onAddPluginZip = async (): Promise<void> => {
+    const previouslyEnabled = new Set(
+      (status?.plugins ?? []).filter((plugin) => plugin.enabled).map((plugin) => plugin.name),
+    );
     setBusy("addPlugin");
     setError(null);
     const result = await window.api.addAsaApiPluginZip(server.id);
@@ -296,6 +299,26 @@ export function useServerAsaApiPanel(
     }
     if (result.data === null) return;
     setStatus(result.data);
+    // Disk install does not load into a live process — AsaApi needs plugins.load.
+    if (serverRunning) {
+      const newlyOnDisk = result.data.plugins
+        .filter((plugin) => plugin.enabled && !previouslyEnabled.has(plugin.name))
+        .map((plugin) => plugin.name);
+      if (newlyOnDisk.length > 0) {
+        setUnloadedNames((prev) => {
+          const next = new Set(prev);
+          for (const name of newlyOnDisk) next.add(name);
+          return next;
+        });
+        const names = newlyOnDisk.join(", ");
+        showOperatorToast({
+          title: "Ark Server API",
+          message: rconConnected
+            ? `${names} is on disk. Use Load to bring it into the running server.`
+            : `${names} is on disk. When RCON connects, use Load to bring it into the running server.`,
+        });
+      }
+    }
   };
 
   return {

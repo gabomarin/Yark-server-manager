@@ -80,9 +80,30 @@ async function moveDirContents(fromDir: string, toDir: string): Promise<void> {
   }
 }
 
+function isLikelyLockedFileError(error: unknown): boolean {
+  if (error === null || typeof error !== "object") return false;
+  const code = "code" in error ? String(error.code) : "";
+  return code === "EBUSY" || code === "EPERM" || code === "EACCES";
+}
+
+async function removePluginFolderOrExplain(path: string, pluginName: string): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true });
+  } catch (error) {
+    if (isLikelyLockedFileError(error)) {
+      throw new Error(
+        `Could not replace “${pluginName}” — Windows often locks the DLL while it is loaded. Unload via RCON (or stop the server), then add the zip again.`,
+      );
+    }
+    throw error;
+  }
+}
+
 /**
  * Install an AsaApi plugin from a local zip into `ArkApi\\Plugins\\<Name>`.
  * Replaces an existing Plugins or Disabled_Plugins copy of the same name.
+ * Safe while the dedicated is running for a *new* plugin folder; replacing a
+ * loaded DLL needs Unload (or stop) first — AsaApi’s documented live update path.
  */
 export async function installAsaApiPluginFromZip(installDir: string, zipPath: string): Promise<AsaApiStatus> {
   const trimmedZip = zipPath.trim();
@@ -108,10 +129,10 @@ export async function installAsaApiPluginFromZip(installDir: string, zipPath: st
 
     await mkdir(pluginsRoot, { recursive: true });
     if (existsSync(disabledDest)) {
-      await rm(disabledDest, { recursive: true, force: true });
+      await removePluginFolderOrExplain(disabledDest, payload.pluginName);
     }
     if (existsSync(dest)) {
-      await rm(dest, { recursive: true, force: true });
+      await removePluginFolderOrExplain(dest, payload.pluginName);
     }
 
     if (payload.flatLayout) {
