@@ -1,12 +1,15 @@
 import type { ReactElement } from "react";
 import { ActionIcon, Button, Group, Stack, Switch, Text, Tooltip } from "@mantine/core";
 import { FolderOpen, Plus, Trash } from "@phosphor-icons/react";
+import type { AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
 import type { AsaApiPluginInfo, AsaApiStatus } from "@shared/types";
+import { AppAlert } from "@ui/AppAlert/AppAlert";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
 import { DismissibleHint } from "@ui/DismissibleHint/DismissibleHint";
 import { EmptyState } from "@ui/EmptyState/EmptyState";
 import {
   asaApiInjectLabel,
+  asaApiPluginLiveBlockedReason,
   pluginCountLabel,
   ASA_API_EXPERIMENTAL_HINT_STORAGE_KEY,
   type AsaApiBusyKind,
@@ -21,10 +24,13 @@ interface Props {
   loaderOn: boolean;
   inputSize: "xs" | "sm";
   locked: boolean;
+  serverRunning: boolean;
+  rconConnected: boolean;
   isBusy: (kind: AsaApiBusyKind) => boolean;
   persistAsaApiFlags: (next: { useAsaApi: boolean; useAsaApiLoader: boolean }) => Promise<void>;
   onAddPluginZip: () => Promise<void>;
   onPluginEnabled: (plugin: AsaApiPluginInfo, enabled: boolean) => Promise<void>;
+  onPluginLiveAction: (plugin: AsaApiPluginInfo, action: AsaApiPluginLiveAction) => Promise<void>;
   onDeletePlugin: (plugin: AsaApiPluginInfo) => void;
   onClearCache: () => void;
 }
@@ -165,6 +171,10 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
             </Button>
           </Group>
         </Group>
+        <AppAlert color="yellow" title="Live Load / Unload" mb="sm">
+          While the server is running, Load and Unload send AsaApi RCON commands. They do not change On for next Start.
+          A plugin that does not support unload can crash or destabilize the dedicated — proceed knowingly.
+        </AppAlert>
         {props.status.plugins.length === 0 ? (
           <EmptyState
             layout="stacked"
@@ -175,49 +185,79 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
         ) : (
           <AppSurfaceCard tone="flat" padding={0} radius={0}>
             <ul className={classes.pluginList}>
-              {props.status.plugins.map((plugin) => (
-                <li key={plugin.folderName} className={classes.pluginRow}>
-                  <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-                    <Switch
-                      checked={plugin.enabled}
-                      size="sm"
-                      disabled={props.locked}
-                      aria-label={`Enable ${plugin.name}`}
-                      onChange={(e) => {
-                        void props.onPluginEnabled(plugin, e.currentTarget.checked);
-                      }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <Text size="sm" fw={600}>
-                        {plugin.name}
-                      </Text>
-                      <Text size="xs" c="dimmed" ff="monospace">
-                        {plugin.dllPresent ? `${plugin.name}.dll` : "DLL missing"}
-                        {plugin.configFile ? ` · ${plugin.configFile}` : ""}
-                      </Text>
-                    </div>
-                  </Group>
-                  <Tooltip label={`Delete ${plugin.name}`} withArrow>
-                    <ActionIcon
-                      color="red"
-                      variant="subtle"
-                      size="sm"
-                      aria-label={`Delete ${plugin.name}`}
-                      loading={props.isBusy("deletePlugin")}
-                      disabled={props.locked && !props.isBusy("deletePlugin")}
-                      onClick={() => props.onDeletePlugin(plugin)}
-                    >
-                      <Trash size={16} />
-                    </ActionIcon>
-                  </Tooltip>
-                </li>
-              ))}
+              {props.status.plugins.map((plugin) => {
+                const liveBlocked = asaApiPluginLiveBlockedReason({
+                  serverRunning: props.serverRunning,
+                  rconConnected: props.rconConnected,
+                  plugin,
+                });
+                const liveDisabled = liveBlocked !== null || (props.locked && !props.isBusy("pluginLive"));
+                return (
+                  <li key={plugin.folderName} className={classes.pluginRow}>
+                    <Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                      <Switch
+                        checked={plugin.enabled}
+                        size="sm"
+                        disabled={props.locked}
+                        aria-label={`Enable ${plugin.name} for next Start`}
+                        onChange={(e) => {
+                          void props.onPluginEnabled(plugin, e.currentTarget.checked);
+                        }}
+                      />
+                      <div style={{ minWidth: 0 }}>
+                        <Text size="sm" fw={600}>
+                          {plugin.name}
+                        </Text>
+                        <Text size="xs" c="dimmed" ff="monospace">
+                          {plugin.dllPresent ? `${plugin.name}.dll` : "DLL missing"}
+                          {plugin.configFile ? ` · ${plugin.configFile}` : ""}
+                        </Text>
+                      </div>
+                    </Group>
+                    <Group gap={4} wrap="nowrap">
+                      {(["unload", "load"] as const).map((action) => (
+                        <Tooltip
+                          key={action}
+                          label={liveBlocked ?? `${action === "load" ? "Load" : "Unload"} via RCON`}
+                          withArrow
+                          multiline
+                          maw={280}
+                        >
+                          <Button
+                            size="compact-xs"
+                            variant="default"
+                            disabled={liveDisabled}
+                            loading={props.isBusy("pluginLive")}
+                            aria-label={`${action === "load" ? "Load" : "Unload"} ${plugin.name} via RCON`}
+                            onClick={() => void props.onPluginLiveAction(plugin, action)}
+                          >
+                            {action === "load" ? "Load" : "Unload"}
+                          </Button>
+                        </Tooltip>
+                      ))}
+                      <Tooltip label={`Delete ${plugin.name}`} withArrow>
+                        <ActionIcon
+                          color="red"
+                          variant="subtle"
+                          size="sm"
+                          aria-label={`Delete ${plugin.name}`}
+                          loading={props.isBusy("deletePlugin")}
+                          disabled={props.locked && !props.isBusy("deletePlugin")}
+                          onClick={() => props.onDeletePlugin(plugin)}
+                        >
+                          <Trash size={16} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Group>
+                  </li>
+                );
+              })}
             </ul>
           </AppSurfaceCard>
         )}
         <Text size="xs" c="dimmed" mt={6}>
-          Add plugin zip installs into ArkApi\Plugins. Off moves a plugin to Disabled_Plugins; trash deletes it. Stop
-          the server first.
+          Switch = On for next Start (Plugins ↔ Disabled_Plugins). Load/Unload = live RCON only. Add zip, Off, and trash
+          need the server stopped.
         </Text>
       </section>
 

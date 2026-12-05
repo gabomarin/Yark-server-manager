@@ -251,7 +251,9 @@ export function WorkspaceTabs(props: Props): ReactElement {
                 <ServerAsaApiPanel
                   key={props.server.id}
                   server={props.server}
+                  runtime={props.runtime}
                   onServerUpdated={props.onServerUpdated}
+                  onSendRcon={props.onSendRcon}
                 />
               )}
             </Suspense>

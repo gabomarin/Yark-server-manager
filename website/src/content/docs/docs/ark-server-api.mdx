@@ -37,6 +37,12 @@ third-party DLLs.
 | **Remove** | Deletes API / loader / plugins; game files stay. Stop the server first |
 | **Load on Start** | Off by default. Prefer Version.dll so Start stays on the normal game process |
 | **Add plugin zip** | Installs into `ArkApi\Plugins\<Name>`; disable moves to `Disabled_Plugins` |
+| **Live Load / Unload** | While the server is running and RCON is up, send AsaApi’s `plugins.load` / `plugins.unload`. Does not change On for next Start. Stop still required for the disk Switch, zip add, and delete |
+
+<Aside type="caution" title="Live unload risk">
+  Not every community plugin supports a safe live unload. Proceed knowingly — a bad unload can crash or
+  destabilize the dedicated. YARK does not mark plugins as “safe to hot-reload.”
+</Aside>
 
 ## Honesty
 

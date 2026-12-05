@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AsaApiInstallProgress, AsaApiPluginInfo, AsaApiStatus, ServerProfile } from "@shared/types";
-import type { AsaApiBusyKind, AsaApiConfirm } from "./asaApiPanelModel";
+import { asaApiPluginLiveRconCommand, type AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
+import type {
+  AsaApiInstallProgress,
+  AsaApiPluginInfo,
+  AsaApiStatus,
+  ServerProfile,
+  ServerRuntimeInfo,
+} from "@shared/types";
+import { showOperatorError, showOperatorToast } from "@ui/operatorToast";
+import { asaApiPluginLiveActionLabel, type AsaApiBusyKind, type AsaApiConfirm } from "./asaApiPanelModel";
 
 export function useServerAsaApiPanel(
   server: ServerProfile,
   onServerUpdated: () => void,
+  options: {
+    runtime: ServerRuntimeInfo | null;
+    onSendRcon: (serverId: string, command: string) => Promise<boolean>;
+  },
 ): {
   status: AsaApiStatus | null;
   loading: boolean;
@@ -14,17 +26,21 @@ export function useServerAsaApiPanel(
   versionHint: string | null;
   installProgress: AsaApiInstallProgress | null;
   locked: boolean;
+  serverRunning: boolean;
+  rconConnected: boolean;
   isBusy: (kind: AsaApiBusyKind) => boolean;
   persistAsaApiFlags: (next: { useAsaApi: boolean; useAsaApiLoader: boolean }) => Promise<void>;
   onInstall: () => Promise<void>;
   onUninstall: () => void;
   onClearCache: () => void;
   onPluginEnabled: (plugin: AsaApiPluginInfo, enabled: boolean) => Promise<void>;
+  onPluginLiveAction: (plugin: AsaApiPluginInfo, action: AsaApiPluginLiveAction) => Promise<void>;
   onDeletePlugin: (plugin: AsaApiPluginInfo) => void;
   closeConfirm: () => void;
   runConfirm: () => void;
   onAddPluginZip: () => Promise<void>;
 } {
+  const { runtime, onSendRcon } = options;
   const [status, setStatus] = useState<AsaApiStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<AsaApiBusyKind | null>(null);
@@ -32,9 +48,29 @@ export function useServerAsaApiPanel(
   const [error, setError] = useState<string | null>(null);
   const [versionHint, setVersionHint] = useState<string | null>(null);
   const [installProgress, setInstallProgress] = useState<AsaApiInstallProgress | null>(null);
+  const [rconConnected, setRconConnected] = useState(false);
 
   const locked = busy !== null;
+  const serverRunning = runtime?.status === "running";
   const isBusy = (kind: AsaApiBusyKind): boolean => busy === kind;
+
+  useEffect(() => {
+    if (typeof window.api?.getRconStatus !== "function") return;
+    let cancelled = false;
+    const unsubscribe = window.api.onRconStatusChanged((payload) => {
+      if (payload.serverId === server.id) {
+        setRconConnected(payload.status === "connected");
+      }
+    });
+    void window.api.getRconStatus(server.id).then((result) => {
+      if (cancelled || !result.ok) return;
+      setRconConnected(result.data.status === "connected");
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [server.id]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -126,6 +162,24 @@ export function useServerAsaApiPanel(
     setStatus(result.data);
   };
 
+  const onPluginLiveAction = async (plugin: AsaApiPluginInfo, action: AsaApiPluginLiveAction): Promise<void> => {
+    const command = asaApiPluginLiveRconCommand(action, plugin.name);
+    if (command === null) {
+      showOperatorError("Invalid plugin name for live Load/Unload.");
+      return;
+    }
+    setBusy("pluginLive");
+    setError(null);
+    const ok = await onSendRcon(server.id, command);
+    setBusy(null);
+    if (!ok) return;
+    const label = asaApiPluginLiveActionLabel(action);
+    showOperatorToast({
+      title: "Ark Server API",
+      message: `${label} sent for ${plugin.name} (does not change On for next Start).`,
+    });
+  };
+
   const onDeletePlugin = (plugin: AsaApiPluginInfo): void => {
     setConfirm({ kind: "deletePlugin", plugin });
   };
@@ -198,12 +252,15 @@ export function useServerAsaApiPanel(
     versionHint,
     installProgress,
     locked,
+    serverRunning,
+    rconConnected,
     isBusy,
     persistAsaApiFlags,
     onInstall,
     onUninstall,
     onClearCache,
     onPluginEnabled,
+    onPluginLiveAction,
     onDeletePlugin,
     closeConfirm,
     runConfirm,

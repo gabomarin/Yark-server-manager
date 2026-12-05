@@ -31,6 +31,7 @@ SteamCMD sync excludes only `ShooterGame\Saved` — see
 | Zip cache + prune                                   | `asa-api-cache.ts`                                             |
 | Disk status + plugin enable/delete + legacy migrate | `asa-api-status.ts`                                            |
 | Plugin zip install                                  | `asa-api-plugin-install.ts`                                    |
+| Live Load/Unload RCON command builder               | `src/shared/asa-api/asa-api-plugin-rcon.ts`                    |
 | Uninstall Win64 API files                           | `asa-api-uninstall.ts`                                         |
 | Spawn binary / loader adopt                         | `launch-args.ts`, `process-start.ts`, `process-manager.ts`     |
 | “Loading Ark Server API…” window poll               | `process-asa-api-loading.ts`                                   |
@@ -84,6 +85,13 @@ Workspace tab **Ark Server API** (last in the workspace row):
    `Name.dll`). Off moves the folder to sibling `ArkApi\Disabled_Plugins\`. Trash
    permanently deletes (confirm; server stopped). Legacy `Plugins\Name.disabled`
    and older `Win64\Disabled_Plugins` migrate on read/toggle.
+6. **Live Load / Unload** (#544) — separate per-row controls (not the enable Switch).
+   Available only when the server is `running` and RCON is connected. Sends
+   `plugins.load <Name>` / `plugins.unload <Name>` via the existing RCON path
+   (`onSendRcon` / `IPC.rconCommand`). Does **not** move folders: unload leaves
+   the plugin On for next Start. Disk Switch / add zip / delete stay stop-gated.
+   UI shows a general warning that unsafe plugins can crash on live unload;
+   there is no per-plugin “safe to hot-reload” badge.
 
 Confirms (Remove, Clear cache, Delete plugin) use `AppPanelConfirmModal`
 (same chrome as What's new / Quit YARK).
@@ -146,11 +154,17 @@ Live = any status with `processLive` for that server id.
 
 ## Tests
 
-| File                                        | Focus                                        |
-| ------------------------------------------- | -------------------------------------------- |
-| `tests/unit/asa-api-cache.test.ts`          | Cache paths, size match, prune keep-2, clear |
-| `tests/unit/asa-api-status.test.ts`         | Inject park, plugin list / migrate / enable  |
-| `tests/unit/asa-api-plugin-install.test.ts` | Zip → Plugins folder layout                  |
+| File                                           | Focus                                        |
+| ---------------------------------------------- | -------------------------------------------- |
+| `tests/unit/asa-api-cache.test.ts`             | Cache paths, size match, prune keep-2, clear |
+| `tests/unit/asa-api-status.test.ts`            | Inject park, plugin list / migrate / enable  |
+| `tests/unit/asa-api-plugin-install.test.ts`    | Zip → Plugins folder layout                  |
+| `tests/unit/asa-api-plugin-rcon.test.ts`       | `plugins.load` / `plugins.unload` builder    |
+| `…/ServerAsaApiPanel/asaApiPanelModel.test.ts` | Live Load/Unload gate reasons                |
+
+E2E cannot hit a real AsaApi host in CI (no Version.dll / plugin DLL + dedicated
+session). Happy-path coverage is the command builder + panel gate unit tests;
+operators can confirm Load/Unload against a local running server with RCON.
 
 Process-manager / launch coverage for loader adopt and loading chrome lives with
 the broader lifecycle unit tests.
