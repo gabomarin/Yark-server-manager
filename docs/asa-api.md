@@ -90,8 +90,7 @@ Workspace tab **Ark Server API** (last in the workspace row):
    `plugins.load <Name>` / `plugins.unload <Name>` via the existing RCON path
    (`onSendRcon` / `IPC.rconCommand`). Does **not** move folders: unload leaves
    the plugin On for next Start. Disk Switch / add zip / delete stay stop-gated.
-   UI shows a general warning that unsafe plugins can crash on live unload;
-   there is no per-plugin “safe to hot-reload” badge.
+   No per-plugin “safe to hot-reload” badge (AsaApi has no capability flag).
 
 Confirms (Remove, Clear cache, Delete plugin) use `AppPanelConfirmModal`
 (same chrome as What's new / Quit YARK).

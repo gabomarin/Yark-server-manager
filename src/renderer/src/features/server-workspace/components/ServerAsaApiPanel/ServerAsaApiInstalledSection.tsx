@@ -3,7 +3,6 @@ import { ActionIcon, Button, Group, Stack, Switch, Text, Tooltip } from "@mantin
 import { FolderOpen, Plus, Trash } from "@phosphor-icons/react";
 import type { AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
 import type { AsaApiPluginInfo, AsaApiStatus } from "@shared/types";
-import { AppAlert } from "@ui/AppAlert/AppAlert";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
 import { DismissibleHint } from "@ui/DismissibleHint/DismissibleHint";
 import { EmptyState } from "@ui/EmptyState/EmptyState";
@@ -171,10 +170,6 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
             </Button>
           </Group>
         </Group>
-        <AppAlert color="yellow" title="Live Load / Unload" mb="sm">
-          While the server is running, Load and Unload send AsaApi RCON commands. They do not change On for next Start.
-          A plugin that does not support unload can crash or destabilize the dedicated — proceed knowingly.
-        </AppAlert>
         {props.status.plugins.length === 0 ? (
           <EmptyState
             layout="stacked"
