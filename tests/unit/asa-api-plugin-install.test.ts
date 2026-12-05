@@ -112,16 +112,7 @@ describe("asa-api-plugin-install", () => {
     const status = await installAsaApiPluginFromZip(installDir, secondZip);
     expect(status.plugins).toHaveLength(1);
     expect(status.plugins[0]?.name).toBe("ArkShop");
-    const dllPath = join(
-      installDir,
-      "ShooterGame",
-      "Binaries",
-      "Win64",
-      "ArkApi",
-      "Plugins",
-      "ArkShop",
-      "ArkShop.dll",
-    );
+    const dllPath = join(installDir, "ShooterGame", "Binaries", "Win64", "ArkApi", "Plugins", "ArkShop", "ArkShop.dll");
     expect(await readFile(dllPath, "utf8")).toBe("v2-dll");
   });
 });

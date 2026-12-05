@@ -124,17 +124,17 @@ Progress phases: `resolving` → `downloading` → `extracting` → `finishing`.
 
 ## IPC
 
-| Channel                                       | Gate         | Behavior                            |
-| --------------------------------------------- | ------------ | ----------------------------------- |
-| `servers:asa-api-status`                      | —            | Disk scan + legacy plugin migrate   |
-| `servers:asa-api-install`                     | Stop if live | Install + progress push             |
-| `servers:asa-api-uninstall`                   | Stop if live | Uninstall files; clear `useAsaApi*` |
-| `servers:asa-api-set-plugin-enabled`          | Stop if live | Move Plugins ↔ Disabled_Plugins     |
-| `servers:asa-api-delete-plugin`               | Stop if live | Permanent delete                    |
+| Channel                                       | Gate         | Behavior                                                        |
+| --------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| `servers:asa-api-status`                      | —            | Disk scan + legacy plugin migrate                               |
+| `servers:asa-api-install`                     | Stop if live | Install + progress push                                         |
+| `servers:asa-api-uninstall`                   | Stop if live | Uninstall files; clear `useAsaApi*`                             |
+| `servers:asa-api-set-plugin-enabled`          | Stop if live | Move Plugins ↔ Disabled_Plugins                                 |
+| `servers:asa-api-delete-plugin`               | Stop if live | Permanent delete                                                |
 | `servers:asa-api-add-plugin-zip`              | —            | Native open dialog → extract (live OK; replace may need Unload) |
-| `servers:asa-api-open-win64` / `open-plugins` | —            | `shell.openPath`                    |
-| `servers:asa-api-clear-cache`                 | —            | Wipe `<userData>/cache/asa-api`     |
-| `push:asa-api-install-progress`               | —            | Normalized progress to all windows  |
+| `servers:asa-api-open-win64` / `open-plugins` | —            | `shell.openPath`                                                |
+| `servers:asa-api-clear-cache`                 | —            | Wipe `<userData>/cache/asa-api`                                 |
+| `push:asa-api-install-progress`               | —            | Normalized progress to all windows                              |
 
 Live = any status with `processLive` for that server id.
 
