@@ -77,8 +77,7 @@ export async function performConfigurationEditorSave(input: {
   if (input.mode === "visual") {
     const scope = input.scope;
     const ops = buildIniSemanticOps(sanitizedBaseline, sanitizedDraft);
-    const scopedOps =
-      scope === undefined ? ops : ops.filter((op) => semanticOpInScope(op, scope, pinnedSettings));
+    const scopedOps = scope === undefined ? ops : ops.filter((op) => semanticOpInScope(op, scope, pinnedSettings));
     const engramEdits = resetEngrams ? lineEdits.engrams : [];
     const lootEdits = resetLoot ? lineEdits.crates : [];
     let result;

@@ -23,11 +23,7 @@ import {
   writeIniPinnedSettings,
 } from "../../model/iniPinnedSettings";
 import { applyIniEditorValueWrite } from "../../model/iniPinnedWrite";
-import {
-  applyIniRowRevertToPayload,
-  iniPayloadsDirty,
-  lookupMatchedBaselineValue,
-} from "./configurationEditorModel";
+import { applyIniRowRevertToPayload, iniPayloadsDirty, lookupMatchedBaselineValue } from "./configurationEditorModel";
 import { applyEditorConflictChoices } from "./configurationEditorConflict";
 import { runConfigurationEditorSaveFlow } from "./configurationEditorSaveFlow";
 import { toggleCollapsedSection } from "./configurationEditorSections";
@@ -184,10 +180,7 @@ export function useConfigurationEditor(options: UseConfigurationEditorOptions): 
     () => buildIniEditorMatchIndex(iniView, payload, baseline, activeFileKey),
     [iniView, payload, baseline, activeFileKey],
   );
-  const draftRowIds = useMemo(
-    () => (pinnedView ? buildIniDraftRowIds(payload) : null),
-    [pinnedView, payload],
-  );
+  const draftRowIds = useMemo(() => (pinnedView ? buildIniDraftRowIds(payload) : null), [pinnedView, payload]);
   const unsavedCounts = useMemo(
     () => countIniEditorUnsavedRows(iniView, rows, payload, matchIndex, activeFileKey, draftRowIds),
     [iniView, rows, payload, matchIndex, activeFileKey, draftRowIds],

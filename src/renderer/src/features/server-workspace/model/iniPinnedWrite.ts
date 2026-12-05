@@ -2,11 +2,7 @@ import type { IniFileKey, ServerIniPayload } from "@shared/types";
 import { getIniTextValueAt } from "@shared/ini/ini-semantic-ops";
 import { appendIniTextValue } from "@shared/ini/ini-text";
 import { setIniValue, textForFile, withFileText } from "../iniModel";
-import {
-  remapIniPinnedOccurrence,
-  writeIniPinnedSettings,
-  type IniPinnedSetting,
-} from "./iniPinnedSettings";
+import { remapIniPinnedOccurrence, writeIniPinnedSettings, type IniPinnedSetting } from "./iniPinnedSettings";
 
 export type IniPinnedWriteResult = {
   nextText: string;

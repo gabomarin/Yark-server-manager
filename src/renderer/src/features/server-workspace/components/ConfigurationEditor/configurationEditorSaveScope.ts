@@ -7,13 +7,7 @@ import { iniSemanticOpMatchesPin, type IniPinnedSetting } from "../../model/iniP
 
 /** The open INI view. Save writes that file or section and leaves the others in the draft. */
 export type IniSaveScope =
-  | "gameUserSettings"
-  | "gameSettings"
-  | "engramPoints"
-  | "engramOverrides"
-  | "loot"
-  | "gameText"
-  | "pinnedSettings";
+  "gameUserSettings" | "gameSettings" | "engramPoints" | "engramOverrides" | "loot" | "gameText" | "pinnedSettings";
 
 export function iniSaveScope(
   iniView: IniFileKey | "pinned",

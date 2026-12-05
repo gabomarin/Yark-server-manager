@@ -22,7 +22,12 @@ describe("normalizeIniPinnedSettings", () => {
     expect(
       normalizeIniPinnedSettings([
         { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
-        { fileKey: "game", section: "/script/shootergame.shootergamemode", key: "BabyMatureSpeedMultiplier", occurrence: 0 },
+        {
+          fileKey: "game",
+          section: "/script/shootergame.shootergamemode",
+          key: "BabyMatureSpeedMultiplier",
+          occurrence: 0,
+        },
         { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
         { fileKey: "nope", section: "x", key: "y", occurrence: 0 },
         { fileKey: "game", section: "ServerSettings", key: "Foo", occurrence: -1 },
@@ -36,7 +41,12 @@ describe("normalizeIniPinnedSettings", () => {
       ]),
     ).toEqual([
       { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
-      { fileKey: "game", section: "/script/shootergame.shootergamemode", key: "BabyMatureSpeedMultiplier", occurrence: 0 },
+      {
+        fileKey: "game",
+        section: "/script/shootergame.shootergamemode",
+        key: "BabyMatureSpeedMultiplier",
+        occurrence: 0,
+      },
       { fileKey: "gameUserSettings", section: "ServerSettings", key: "TamingSpeedMultiplier", occurrence: 1 },
     ]);
   });
@@ -139,9 +149,9 @@ describe("remapIniPinnedOccurrence", () => {
     const pins = [
       { fileKey: "gameUserSettings" as const, section: "ServerSettings", key: "XPMultiplier", occurrence: 3 },
     ];
-    expect(
-      remapIniPinnedOccurrence(pins, pins[0]!, 1),
-    ).toEqual([{ fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 1 }]);
+    expect(remapIniPinnedOccurrence(pins, pins[0]!, 1)).toEqual([
+      { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 1 },
+    ]);
   });
 });
 

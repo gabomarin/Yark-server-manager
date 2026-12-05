@@ -6,7 +6,12 @@ describe("resolvePinnedIniRows", () => {
     const rows = resolvePinnedIniRows(
       [
         { fileKey: "gameUserSettings", section: "ServerSettings", key: "XPMultiplier", occurrence: 0 },
-        { fileKey: "game", section: "/script/shootergame.shootergamemode", key: "BabyMatureSpeedMultiplier", occurrence: 0 },
+        {
+          fileKey: "game",
+          section: "/script/shootergame.shootergamemode",
+          key: "BabyMatureSpeedMultiplier",
+          occurrence: 0,
+        },
         { fileKey: "gameUserSettings", section: "ServerSettings", key: "MissingOnDisk", occurrence: 0 },
       ],
       {
