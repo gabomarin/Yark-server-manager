@@ -24,12 +24,15 @@ describe("asaApiPluginLiveRconCommands", () => {
     expect(asaApiPluginLiveRconCommands("load", "  AdvancedMessages  ")).toEqual(["plugins.load AdvancedMessages"]);
   });
 
-  it("rejects empty or path-like names", () => {
+  it("rejects empty, path-like, or non-allowlisted names", () => {
     expect(asaApiPluginLiveRconCommands("load", "")).toBeNull();
     expect(asaApiPluginLiveRconCommands("load", "   ")).toBeNull();
     expect(asaApiPluginLiveRconCommands("unload", "Plugins\\Evil")).toBeNull();
     expect(asaApiPluginLiveRconCommands("unload", "../Evil")).toBeNull();
     expect(asaApiPluginLiveRconCommands("load", ".")).toBeNull();
+    expect(asaApiPluginLiveRconCommands("load", "Evil;ListPlayers")).toBeNull();
+    expect(asaApiPluginLiveRconCommands("load", 'Quote"Name')).toBeNull();
+    expect(asaApiPluginLiveRconCommands("load", "Has Space")).toBeNull();
   });
 });
 

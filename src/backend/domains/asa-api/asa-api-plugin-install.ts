@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readdir, rename, rm, stat } from "node:fs/promises";
 import { basename, extname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { extractZip } from "../backups/backup-archive";
+import { isAsaApiPluginName } from "@shared/asa-api/asa-api-plugin-name";
 import type { AsaApiStatus } from "@shared/types";
 import { asaApiDisabledPluginsDir, asaApiPluginsDir } from "./asa-api-paths";
 import { readAsaApiStatus } from "./asa-api-status";
@@ -10,7 +11,7 @@ import { readAsaApiStatus } from "./asa-api-status";
 const IGNORED_TOP_LEVEL = new Set(["__macosx", ".ds_store", "thumbs.db"]);
 
 function isSafePluginName(name: string): boolean {
-  return name.trim().length > 0 && !/[\\/]/.test(name) && !name.includes("..") && name !== "." && name !== "..";
+  return isAsaApiPluginName(name);
 }
 
 function isIgnoredTopLevelName(name: string): boolean {
@@ -80,22 +81,37 @@ async function moveDirContents(fromDir: string, toDir: string): Promise<void> {
   }
 }
 
-function isLikelyLockedFileError(error: unknown): boolean {
+/** True only for sharing/busy locks — not generic ACL `EACCES` / `EPERM`. */
+function isLikelyWindowsFileLockError(error: unknown): boolean {
   if (error === null || typeof error !== "object") return false;
   const code = "code" in error ? String(error.code) : "";
-  return code === "EBUSY" || code === "EPERM" || code === "EACCES";
+  if (code === "EBUSY") return true;
+  const message = "message" in error ? String(error.message).toLowerCase() : "";
+  return (
+    message.includes("sharing violation") ||
+    message.includes("being used by another process") ||
+    message.includes("resource busy or locked")
+  );
+}
+
+function errorDetail(error: unknown): string {
+  if (error instanceof Error && error.message.trim().length > 0) return error.message.trim();
+  if (error !== null && typeof error === "object" && "code" in error) {
+    return String(error.code);
+  }
+  return String(error);
 }
 
 async function removePluginFolderOrExplain(path: string, pluginName: string): Promise<void> {
   try {
     await rm(path, { recursive: true, force: true });
   } catch (error) {
-    if (isLikelyLockedFileError(error)) {
+    if (isLikelyWindowsFileLockError(error)) {
       throw new Error(
         `Could not replace “${pluginName}” — Windows often locks the DLL while it is loaded. Unload via RCON (or stop the server), then add the zip again.`,
       );
     }
-    throw error;
+    throw new Error(`Could not replace “${pluginName}”: ${errorDetail(error)}`);
   }
 }
 

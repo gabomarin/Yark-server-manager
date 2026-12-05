@@ -16,7 +16,9 @@ import { showOperatorError, showOperatorToast } from "@ui/operatorToast";
 import type { SendRconResult } from "../../serverWorkspaceTypes";
 import {
   asaApiPluginIsLiveLoaded,
+  asaApiPluginLiveActionBlockedReason,
   asaApiPluginLiveActionLabel,
+  asaApiPluginLiveBlockedReason,
   type AsaApiBusyKind,
   type AsaApiConfirm,
   type AsaApiPluginLiveBusy,
@@ -72,23 +74,24 @@ export function useServerAsaApiPanel(
   const isPluginLiveLoaded = (pluginName: string): boolean =>
     serverRunning && asaApiPluginIsLiveLoaded(pluginName, unloadedNames);
 
+  // AsaApi has no plugins.list — clear optimistic live state on server/session changes.
   useEffect(() => {
-    if (!serverRunning) {
-      setUnloadedNames(new Set());
-      setLiveBusy(null);
-    }
-  }, [serverRunning]);
+    setUnloadedNames(new Set());
+    setLiveBusy(null);
+  }, [server.id, serverRunning]);
 
   useEffect(() => {
     if (typeof window.api?.getRconStatus !== "function") return;
     let cancelled = false;
+    let pushSeen = false;
     const unsubscribe = window.api.onRconStatusChanged((payload) => {
-      if (payload.serverId === server.id) {
-        setRconConnected(payload.status === "connected");
-      }
+      if (payload.serverId !== server.id) return;
+      pushSeen = true;
+      setRconConnected(payload.status === "connected");
     });
     void window.api.getRconStatus(server.id).then((result) => {
-      if (cancelled || !result.ok) return;
+      // Ignore a slow fetch that would overwrite a fresher push event.
+      if (cancelled || !result.ok || pushSeen) return;
       setRconConnected(result.data.status === "connected");
     });
     return () => {
@@ -188,6 +191,22 @@ export function useServerAsaApiPanel(
   };
 
   const onPluginLiveAction = async (plugin: AsaApiPluginInfo, action: AsaApiPluginLiveAction): Promise<void> => {
+    const latest = status?.plugins.find((entry) => entry.name === plugin.name) ?? plugin;
+    const gateBlocked = asaApiPluginLiveBlockedReason({
+      serverRunning,
+      rconConnected,
+      plugin: latest,
+    });
+    if (gateBlocked !== null) {
+      showOperatorError(gateBlocked, "Ark Server API");
+      return;
+    }
+    const liveLoaded = asaApiPluginIsLiveLoaded(plugin.name, unloadedNames);
+    const actionBlocked = asaApiPluginLiveActionBlockedReason(action, liveLoaded);
+    if (actionBlocked !== null) {
+      showOperatorError(actionBlocked, "Ark Server API");
+      return;
+    }
     const commands = asaApiPluginLiveRconCommands(action, plugin.name);
     if (commands === null) {
       showOperatorError("Invalid plugin name for live Load/Unload.");
@@ -197,37 +216,48 @@ export function useServerAsaApiPanel(
     setError(null);
     let lastOkMessage: string | null = null;
     let ok = true;
-    for (let index = 0; index < commands.length; index += 1) {
-      if (index > 0) {
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, ASA_API_PLUGIN_RELOAD_GAP_MS);
+    try {
+      for (let index = 0; index < commands.length; index += 1) {
+        if (index > 0) {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, ASA_API_PLUGIN_RELOAD_GAP_MS);
+          });
+        }
+        const command = commands[index]!;
+        const sent = await onSendRcon(server.id, command);
+        if (!sent.ok) {
+          ok = false;
+          if (sent.error) {
+            showOperatorError(sent.error, "Ark Server API");
+          }
+          break;
+        }
+        const interpreted = interpretAsaApiPluginLiveRconReply(command, sent.response);
+        if (!interpreted.ok) {
+          ok = false;
+          showOperatorError(interpreted.message, "Ark Server API");
+          break;
+        }
+        lastOkMessage = interpreted.message;
+        // Update after each successful command so a failed reload load leaves Unload reflected.
+        const normalized = command.trim().toLowerCase();
+        setUnloadedNames((prev) => {
+          const next = new Set(prev);
+          if (normalized.startsWith("plugins.unload ")) {
+            next.add(plugin.name);
+          } else if (normalized.startsWith("plugins.load ")) {
+            next.delete(plugin.name);
+          }
+          return next;
         });
       }
-      const command = commands[index]!;
-      const sent = await onSendRcon(server.id, command);
-      if (!sent.ok) {
-        ok = false;
-        break;
-      }
-      const interpreted = interpretAsaApiPluginLiveRconReply(command, sent.response);
-      if (!interpreted.ok) {
-        ok = false;
-        showOperatorError(interpreted.message, "Ark Server API");
-        break;
-      }
-      lastOkMessage = interpreted.message;
+    } catch (error) {
+      ok = false;
+      showOperatorError(error instanceof Error ? error.message : "Live plugin action failed.", "Ark Server API");
+    } finally {
+      setLiveBusy(null);
     }
-    setLiveBusy(null);
     if (!ok) return;
-    setUnloadedNames((prev) => {
-      const next = new Set(prev);
-      if (action === "unload") {
-        next.add(plugin.name);
-      } else {
-        next.delete(plugin.name);
-      }
-      return next;
-    });
     const label = asaApiPluginLiveActionLabel(action);
     showOperatorToast({
       title: "Ark Server API",

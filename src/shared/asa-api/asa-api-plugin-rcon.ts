@@ -1,5 +1,7 @@
 /** Live AsaApi plugin management via RCON (`plugins.load` / `plugins.unload`). */
 
+import { isAsaApiPluginName } from "./asa-api-plugin-name";
+
 export type AsaApiPluginLiveAction = "load" | "unload" | "reload";
 
 /**
@@ -19,15 +21,14 @@ export function isAsaApiPluginLiveRconCommand(command: string): boolean {
 /**
  * Build AsaApi RCON command(s) for a plugin folder / DLL basename.
  * Reload is unload then load (AsaApi has no `plugins.reload`).
- * Returns null when the name is empty or unsafe (path separators / `..`).
+ * Returns null when the name is empty or outside the AsaApi name allowlist.
  */
 export function asaApiPluginLiveRconCommands(
   action: AsaApiPluginLiveAction,
   pluginName: string,
 ): readonly string[] | null {
   const name = pluginName.trim();
-  if (name.length === 0) return null;
-  if (/[\\/]/.test(name) || name.includes("..") || name === ".") return null;
+  if (!isAsaApiPluginName(name)) return null;
   if (action === "reload") {
     return [`plugins.unload ${name}`, `plugins.load ${name}`];
   }
