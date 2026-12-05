@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   asaApiPluginLiveRconCommand,
   asaApiPluginLiveRconCommands,
+  isAsaApiPluginLiveRconCommand,
 } from "../../src/shared/asa-api/asa-api-plugin-rcon";
 
 describe("asaApiPluginLiveRconCommands", () => {
@@ -28,5 +29,14 @@ describe("asaApiPluginLiveRconCommands", () => {
     expect(asaApiPluginLiveRconCommands("unload", "Plugins\\Evil")).toBeNull();
     expect(asaApiPluginLiveRconCommands("unload", "../Evil")).toBeNull();
     expect(asaApiPluginLiveRconCommands("load", ".")).toBeNull();
+  });
+});
+
+describe("isAsaApiPluginLiveRconCommand", () => {
+  it("matches plugins.load / plugins.unload only", () => {
+    expect(isAsaApiPluginLiveRconCommand("plugins.load Permissions")).toBe(true);
+    expect(isAsaApiPluginLiveRconCommand("plugins.unload ArkShop")).toBe(true);
+    expect(isAsaApiPluginLiveRconCommand("ListPlayers")).toBe(false);
+    expect(isAsaApiPluginLiveRconCommand("plugins.list")).toBe(false);
   });
 });

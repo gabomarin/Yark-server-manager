@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { asaApiPluginLiveRconCommands, type AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
+import {
+  ASA_API_PLUGIN_RELOAD_GAP_MS,
+  asaApiPluginLiveRconCommands,
+  type AsaApiPluginLiveAction,
+} from "@shared/asa-api/asa-api-plugin-rcon";
 import type {
   AsaApiInstallProgress,
   AsaApiPluginInfo,
@@ -190,8 +194,13 @@ export function useServerAsaApiPanel(
     setLiveBusy({ pluginName: plugin.name, action });
     setError(null);
     let ok = true;
-    for (const command of commands) {
-      ok = await onSendRcon(server.id, command);
+    for (let index = 0; index < commands.length; index += 1) {
+      if (index > 0) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, ASA_API_PLUGIN_RELOAD_GAP_MS);
+        });
+      }
+      ok = await onSendRcon(server.id, commands[index]!);
       if (!ok) break;
     }
     setLiveBusy(null);
