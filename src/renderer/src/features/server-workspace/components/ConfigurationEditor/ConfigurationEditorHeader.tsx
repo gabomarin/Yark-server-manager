@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { ArrowClockwise, ArrowCounterClockwise, ArrowUUpLeft, FloppyDisk } from "@phosphor-icons/react";
+import { ArrowClockwise, ArrowCounterClockwise, ArrowUUpLeft, Eye, FloppyDisk } from "@phosphor-icons/react";
 import { ActionIcon, Button, Group, Tooltip } from "@mantine/core";
 import { useUiDensity } from "@app/AppProviders";
 import { WorkspaceSectionHeader } from "@ui/WorkspaceSectionHeader/WorkspaceSectionHeader";
@@ -21,6 +21,8 @@ interface Props {
   discardDirty?: boolean;
   busy: boolean;
   loading?: boolean;
+  previewEffectsDisabled?: boolean;
+  onPreviewEffects?: () => void;
   onReloadFromDisk?: () => void;
   onRestoreFile?: () => void;
   onDiscard: () => void;
@@ -41,6 +43,8 @@ export function ConfigurationEditorHeader(props: Props): ReactElement {
     discardDirty,
     busy,
     loading = false,
+    previewEffectsDisabled = false,
+    onPreviewEffects,
     onReloadFromDisk,
     onRestoreFile,
     onDiscard,
@@ -56,6 +60,8 @@ export function ConfigurationEditorHeader(props: Props): ReactElement {
   const saveDisabled = !dirty || invalid || busy || loading;
   const showReload = onReloadFromDisk !== undefined;
   const showRestore = showRestoreFile && onRestoreFile !== undefined;
+  const showPreviewEffects = onPreviewEffects !== undefined;
+  const previewDisabled = previewEffectsDisabled || busy || loading;
 
   return (
     <WorkspaceSectionHeader
@@ -69,6 +75,17 @@ export function ConfigurationEditorHeader(props: Props): ReactElement {
             <div className={classes.fileActions}>
               <div className={classes.fileActionsLabel}>
                 <Group gap="xs" wrap="wrap">
+                  {showPreviewEffects && (
+                    <Button
+                      size="xs"
+                      variant="default"
+                      leftSection={<Eye size={16} />}
+                      onClick={onPreviewEffects}
+                      disabled={previewDisabled}
+                    >
+                      Preview SP rates
+                    </Button>
+                  )}
                   {showReload && (
                     <Button
                       size="xs"
@@ -107,6 +124,15 @@ export function ConfigurationEditorHeader(props: Props): ReactElement {
               </div>
               <div className={classes.fileActionsIcon}>
                 <Group gap="xs" wrap="nowrap">
+                  {showPreviewEffects && (
+                    <FileActionIcon
+                      label="Preview SP rates"
+                      size={actionSize}
+                      disabled={previewDisabled}
+                      onClick={onPreviewEffects}
+                      icon={<Eye size={iconSize} />}
+                    />
+                  )}
                   {showReload && (
                     <FileActionIcon
                       label="Reload from disk"

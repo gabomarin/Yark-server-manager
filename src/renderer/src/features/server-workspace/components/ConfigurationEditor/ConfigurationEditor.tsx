@@ -9,6 +9,7 @@ import {
   type NamedEngramPendingAdd,
   type NamedEngramRow,
 } from "@shared/ini/engram-named-entries";
+import { buildPreviewEffectsSummary } from "@shared/ini/preview-effects";
 import { EMPTY_LINE_EDITS, visualLineEditsPending, type VisualLineEdits } from "@shared/ini/visual-line-edits";
 import type { ServerProfile } from "@shared/types";
 import { IniEditorNav } from "@ui/IniEditorNav/IniEditorNav";
@@ -22,6 +23,7 @@ import { ConfigurationEditorPreviewAlert } from "./ConfigurationEditorPreviewAle
 import { ConfigurationEditorSettingsPane } from "./ConfigurationEditorSettingsPane";
 import { ConfigurationEditorStatusAlerts, editorStatusAlertProps } from "./ConfigurationEditorStatusAlerts";
 import { ConfigurationEditorTextPanel } from "./ConfigurationEditorTextPanel";
+import { PreviewEffectsModal } from "./PreviewEffectsModal";
 import { type ConflictChoice } from "./configurationEditorConflict";
 import { useConflictLineHold } from "./useConflictLineHold";
 import { useConfigurationEditor } from "./useConfigurationEditor";
@@ -69,6 +71,7 @@ export function ConfigurationEditor(props: Props): ReactElement {
   const openCrateRef = useRef<{ key: string; className: string } | null>(null);
   const [lootEditCount, setLootEditCount] = useState(0);
   const [lootBlocked, setLootBlocked] = useState(false);
+  const [previewEffectsOpen, setPreviewEffectsOpen] = useState(false);
   const prepareConflictBaseline = useRef<(choices: readonly ConflictChoice[]) => void>(() => {});
   const resetDrafts = useCallback((which?: "engrams" | "loot") => {
     if (which !== "loot") {
@@ -187,6 +190,17 @@ export function ConfigurationEditor(props: Props): ReactElement {
     editor.baseline !== null &&
     editor.payload.gameUserSettings !== editor.baseline.gameUserSettings;
   const lootDirty = lootEditCount > 0 || lootBlocked;
+  const previewEffectsSummary = useMemo(() => {
+    if (editor.baseline === null || editor.payload === null) return null;
+    return buildPreviewEffectsSummary(editor.baseline, editor.payload);
+  }, [editor.baseline, editor.payload]);
+  const previewEffectsAvailable = Boolean(
+    previewEffectsSummary &&
+    (previewEffectsSummary.current.singlePlayerSettings || previewEffectsSummary.pending.singlePlayerSettings),
+  );
+  useEffect(() => {
+    if (!previewEffectsAvailable && previewEffectsOpen) setPreviewEffectsOpen(false);
+  }, [previewEffectsAvailable, previewEffectsOpen]);
 
   const iniNavigation = (
     <IniEditorNav
@@ -264,12 +278,18 @@ export function ConfigurationEditor(props: Props): ReactElement {
           }
           busy={editor.busy}
           loading={editor.loading}
+          onPreviewEffects={previewEffectsAvailable ? () => setPreviewEffectsOpen(true) : undefined}
           onReloadFromDisk={editor.requestReloadFromDisk}
           onRestoreFile={visualMode ? editor.resetActiveFileToDefaults : undefined}
           onDiscard={editor.resetChanges}
           onSave={() => void saveAndNotify()}
         />
       )}
+      <PreviewEffectsModal
+        opened={previewEffectsOpen}
+        onClose={() => setPreviewEffectsOpen(false)}
+        summary={previewEffectsSummary}
+      />
       <div className={classes.content}>
         <ConfigurationEditorStatusAlerts
           {...editorStatusAlertProps(editor, props.serverActive === true, filesJobActive)}
