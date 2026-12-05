@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { ActionIcon, Button, Group, Stack, Switch, Text, Tooltip } from "@mantine/core";
-import { FolderOpen, Plus, Trash } from "@phosphor-icons/react";
+import { ArrowClockwise, DownloadSimple, FolderOpen, Plus, Trash, UploadSimple } from "@phosphor-icons/react";
 import type { AsaApiPluginLiveAction } from "@shared/asa-api/asa-api-plugin-rcon";
 import type { AsaApiPluginInfo, AsaApiStatus } from "@shared/types";
 import { AppSurfaceCard } from "@ui/AppSurfaceCard/AppSurfaceCard";
@@ -224,6 +224,9 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
                         const siblingBusy =
                           props.liveBusy?.pluginName === plugin.name && props.liveBusy.action !== action;
                         const label = asaApiPluginLiveActionLabel(action);
+                        let Icon = DownloadSimple;
+                        if (action === "unload") Icon = UploadSimple;
+                        else if (action === "reload") Icon = ArrowClockwise;
                         return (
                           <Tooltip
                             key={action}
@@ -232,16 +235,16 @@ export function ServerAsaApiInstalledSection(props: Props): ReactElement {
                             multiline
                             maw={280}
                           >
-                            <Button
-                              size="compact-xs"
-                              variant="default"
+                            <ActionIcon
+                              variant="subtle"
+                              size="sm"
                               disabled={actionBlocked !== null || otherLiveBusy || siblingBusy || props.locked}
                               loading={thisBusy}
                               aria-label={`${label} ${plugin.name} via RCON`}
                               onClick={() => void props.onPluginLiveAction(plugin, action)}
                             >
-                              {label}
-                            </Button>
+                              <Icon size={16} />
+                            </ActionIcon>
                           </Tooltip>
                         );
                       })}
